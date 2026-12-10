@@ -4083,4 +4083,24 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。';
+
+  @override
+  String get restartVpn => 'VPN を再起動';
+
+  @override
+  String get restartVpnTwoRounds => 'VPN を連続再起動（2 回）';
+
+  @override
+  String vpnRestartingRound(int current, int total) {
+    return 'VPN を再起動中（$current/$total 回目）...';
+  }
+
+  @override
+  String get vpnRestartSucceeded => 'VPN を再起動しました';
+
+  @override
+  String get vpnRestartFailed => 'VPN の再起動に失敗しました';
+
+  @override
+  String get vpnNotRunning => 'VPN は実行されていません';
 }

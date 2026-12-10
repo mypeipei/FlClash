@@ -7529,6 +7529,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @restartVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart VPN'**
+  String get restartVpn;
+
+  /// No description provided for @restartVpnTwoRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart VPN (2 rounds)'**
+  String get restartVpnTwoRounds;
+
+  /// No description provided for @vpnRestartingRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting VPN ({current}/{total})...'**
+  String vpnRestartingRound(int current, int total);
+
+  /// No description provided for @vpnRestartSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN restarted'**
+  String get vpnRestartSucceeded;
+
+  /// No description provided for @vpnRestartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN restart failed'**
+  String get vpnRestartFailed;
+
+  /// No description provided for @vpnNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN is not running'**
+  String get vpnNotRunning;
 }
 
 class _AppLocalizationsDelegate

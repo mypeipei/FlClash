@@ -4338,4 +4338,24 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.';
+
+  @override
+  String get restartVpn => 'Redémarrer le VPN';
+
+  @override
+  String get restartVpnTwoRounds => 'Redémarrer le VPN (2 tours)';
+
+  @override
+  String vpnRestartingRound(int current, int total) {
+    return 'Redémarrage du VPN ($current/$total)...';
+  }
+
+  @override
+  String get vpnRestartSucceeded => 'VPN redémarré';
+
+  @override
+  String get vpnRestartFailed => 'Échec du redémarrage du VPN';
+
+  @override
+  String get vpnNotRunning => 'Le VPN n’est pas en cours d’exécution';
 }

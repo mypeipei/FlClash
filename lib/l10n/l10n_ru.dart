@@ -4285,4 +4285,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
+
+  @override
+  String get restartVpn => 'Перезапустить VPN';
+
+  @override
+  String get restartVpnTwoRounds => 'Перезапустить VPN (2 раза)';
+
+  @override
+  String vpnRestartingRound(int current, int total) {
+    return 'Перезапуск VPN ($current/$total)...';
+  }
+
+  @override
+  String get vpnRestartSucceeded => 'VPN перезапущен';
+
+  @override
+  String get vpnRestartFailed => 'Не удалось перезапустить VPN';
+
+  @override
+  String get vpnNotRunning => 'VPN не запущен';
 }

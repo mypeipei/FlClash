@@ -4036,4 +4036,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
+  @override
+  String get restartVpn => '单次重启 VPN';
+
+  @override
+  String get restartVpnTwoRounds => '连续重启 VPN（2 轮）';
+
+  @override
+  String vpnRestartingRound(int current, int total) {
+    return '正在重启 VPN（第 $current/$total 轮）...';
+  }
+
+  @override
+  String get vpnRestartSucceeded => 'VPN 重启成功';
+
+  @override
+  String get vpnRestartFailed => 'VPN 重启失败';
+
+  @override
+  String get vpnNotRunning => 'VPN 未运行';
 }

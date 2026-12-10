@@ -2489,10 +2489,7 @@ void main() {
 
       expect(ok, isFalse);
       expect(action.coreRunningCalls, isEmpty);
-      expect(
-        container.read(vpnRestartStateProvider),
-        const VpnRestartState(),
-      );
+      expect(container.read(vpnRestartStateProvider), const VpnRestartState());
     });
 
     test('ignores concurrent restart requests', () async {
@@ -2526,7 +2523,9 @@ void main() {
       expect(action.coreRunningCalls, [false, true]);
     });
 
-    test('records failure and clears in-flight lock when start fails', () async {
+    test(
+      'records failure and clears in-flight lock when start fails',
+      () async {
       markInitialized();
       await action.setRunning(true);
       action.coreRunningCalls.clear();

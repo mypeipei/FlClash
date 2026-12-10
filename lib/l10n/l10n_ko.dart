@@ -4161,4 +4161,24 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get httpConditionTip =>
       '같은 필드의 조건은 하나만 맞으면 되고, 다른 필드의 조건은 모두 맞아야 합니다.';
+
+  @override
+  String get restartVpn => 'VPN 다시 시작';
+
+  @override
+  String get restartVpnTwoRounds => 'VPN 연속 다시 시작 (2회)';
+
+  @override
+  String vpnRestartingRound(int current, int total) {
+    return 'VPN 다시 시작 중 ($current/$total)...';
+  }
+
+  @override
+  String get vpnRestartSucceeded => 'VPN이 다시 시작되었습니다';
+
+  @override
+  String get vpnRestartFailed => 'VPN 다시 시작에 실패했습니다';
+
+  @override
+  String get vpnNotRunning => 'VPN이 실행 중이 아닙니다';
 }

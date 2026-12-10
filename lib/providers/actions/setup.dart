@@ -63,8 +63,7 @@ class VpnRestartState {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(status, currentRound, totalRounds, lastError);
+  int get hashCode => Object.hash(status, currentRound, totalRounds, lastError);
 }
 
 class VpnRestartStateNotifier extends Notifier<VpnRestartState> {
@@ -426,12 +425,7 @@ class SetupAction extends _$SetupAction {
     Duration stopGap = _defaultVpnRestartStopGap,
     Duration roundInterval = _defaultVpnRestartRoundInterval,
   }) async {
-    RangeError.checkValueInInterval(
-      rounds,
-      1,
-      maxVpnRestartRounds,
-      'rounds',
-    );
+    RangeError.checkValueInInterval(rounds, 1, maxVpnRestartRounds, 'rounds');
     if (_vpnRestartInFlight) {
       commonPrint.log(
         '[VPN Restart] Ignored concurrent request (rounds=$rounds)',
