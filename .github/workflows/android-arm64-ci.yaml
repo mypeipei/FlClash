@@ -1,6 +1,9 @@
 name: android-arm64-ci
 
 on:
+  push:
+    branches:
+      - 'feat/android-vpn-restart-control'
   workflow_dispatch:
 
 env:
