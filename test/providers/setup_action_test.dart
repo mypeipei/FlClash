@@ -2526,33 +2526,34 @@ void main() {
     test(
       'records failure and clears in-flight lock when start fails',
       () async {
-      markInitialized();
-      await action.setRunning(true);
-      action.coreRunningCalls.clear();
-      action.coreRunningError = StateError('vpn start failed');
+        markInitialized();
+        await action.setRunning(true);
+        action.coreRunningCalls.clear();
+        action.coreRunningError = StateError('vpn start failed');
 
-      final ok = await action.restartVpnRounds(
-        rounds: 1,
-        stopGap: Duration.zero,
-        roundInterval: Duration.zero,
-      );
+        final ok = await action.restartVpnRounds(
+          rounds: 1,
+          stopGap: Duration.zero,
+          roundInterval: Duration.zero,
+        );
 
-      expect(ok, isFalse);
-      final state = container.read(vpnRestartStateProvider);
-      expect(state.status, VpnRestartStatus.failed);
-      expect(state.currentRound, 1);
-      expect(state.totalRounds, 1);
-      expect(state.lastError, contains('vpn start failed'));
+        expect(ok, isFalse);
+        final state = container.read(vpnRestartStateProvider);
+        expect(state.status, VpnRestartStatus.failed);
+        expect(state.currentRound, 1);
+        expect(state.totalRounds, 1);
+        expect(state.lastError, contains('vpn start failed'));
 
-      action.coreRunningError = null;
-      await action.setRunning(true);
-      final retryOk = await action.restartVpnRounds(
-        rounds: 1,
-        stopGap: Duration.zero,
-        roundInterval: Duration.zero,
-      );
-      expect(retryOk, isTrue);
-    });
+        action.coreRunningError = null;
+        await action.setRunning(true);
+        final retryOk = await action.restartVpnRounds(
+          rounds: 1,
+          stopGap: Duration.zero,
+          roundInterval: Duration.zero,
+        );
+        expect(retryOk, isTrue);
+      },
+    );
 
     test('rejects invalid round counts', () async {
       markInitialized();
