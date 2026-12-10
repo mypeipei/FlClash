@@ -14,6 +14,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -122,14 +123,34 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun start(call: MethodCall, result: MethodChannel.Result) {
         commandRevision = call.arguments as? Int ?: commandRevision
-        ServiceState.requestStart()
-        result.success(true)
+        val started = ServiceState.requestStart()
+        scope.launch(Dispatchers.Main) {
+            val ok = try {
+                started.await()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                GlobalState.log("Unable to await service start: $error")
+                false
+            }
+            result.success(ok)
+        }
     }
 
     private fun stop(call: MethodCall, result: MethodChannel.Result) {
         commandRevision = call.arguments as? Int ?: commandRevision
-        ServiceState.requestStop()
-        result.success(true)
+        val stopped = ServiceState.requestStop()
+        scope.launch(Dispatchers.Main) {
+            val ok = try {
+                stopped.await()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                GlobalState.log("Unable to await service stop: $error")
+                false
+            }
+            result.success(ok)
+        }
     }
 
     // Read on the platform thread, where start and stop arrive: revision and intent are one instant.

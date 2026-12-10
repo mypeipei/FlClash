@@ -1235,5 +1235,11 @@
   "selectHttpRequestHint": "リクエスト、レスポンス、所要時間がここに表示されます",
   "httpConditionShows": "{count} 件のリクエストに絞り込みます",
   "httpConditionValuesIn": "現在のリクエストの{field}",
-  "httpConditionTip": "同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。"
+  "httpConditionTip": "同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。",
+  "restartVpn": "VPN を再起動",
+  "restartVpnTwoRounds": "VPN を連続再起動（2 回）",
+  "vpnRestartingRound": "VPN を再起動中（{current}/{total} 回目）...",
+  "vpnRestartSucceeded": "VPN を再起動しました",
+  "vpnRestartFailed": "VPN の再起動に失敗しました",
+  "vpnNotRunning": "VPN は実行されていません"
 }

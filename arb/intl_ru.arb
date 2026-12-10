@@ -1235,5 +1235,11 @@
   "selectHttpRequestHint": "Здесь появятся запрос, ответ и время",
   "httpConditionShows": "Останется запросов: {count}",
   "httpConditionValuesIn": "{field} в списке",
-  "httpConditionTip": "Условия по одному полю объединяются через «или», по разным полям — через «и»."
+  "httpConditionTip": "Условия по одному полю объединяются через «или», по разным полям — через «и».",
+  "restartVpn": "Перезапустить VPN",
+  "restartVpnTwoRounds": "Перезапустить VPN (2 раза)",
+  "vpnRestartingRound": "Перезапуск VPN ({current}/{total})...",
+  "vpnRestartSucceeded": "VPN перезапущен",
+  "vpnRestartFailed": "Не удалось перезапустить VPN",
+  "vpnNotRunning": "VPN не запущен"
 }

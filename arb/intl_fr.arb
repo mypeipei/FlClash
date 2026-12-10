@@ -1235,5 +1235,11 @@
   "selectHttpRequestHint": "Sa requête, sa réponse et ses temps s’affichent ici",
   "httpConditionShows": "Requêtes affichées : {count}",
   "httpConditionValuesIn": "{field} dans la liste",
-  "httpConditionTip": "Les conditions d’un même champ en demandent une seule, celles de champs différents toutes."
+  "httpConditionTip": "Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.",
+  "restartVpn": "Redémarrer le VPN",
+  "restartVpnTwoRounds": "Redémarrer le VPN (2 tours)",
+  "vpnRestartingRound": "Redémarrage du VPN ({current}/{total})...",
+  "vpnRestartSucceeded": "VPN redémarré",
+  "vpnRestartFailed": "Échec du redémarrage du VPN",
+  "vpnNotRunning": "Le VPN n’est pas en cours d’exécution"
 }

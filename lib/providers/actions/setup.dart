@@ -34,6 +34,53 @@ class _RunRequest {
 
 const _closestBeats = Duration(milliseconds: 500);
 
+enum VpnRestartStatus { idle, restarting, succeeded, failed }
+
+@immutable
+class VpnRestartState {
+  final VpnRestartStatus status;
+  final int currentRound;
+  final int totalRounds;
+  final String? lastError;
+
+  const VpnRestartState({
+    this.status = VpnRestartStatus.idle,
+    this.currentRound = 0,
+    this.totalRounds = 0,
+    this.lastError,
+  });
+
+  bool get isRestarting => status == VpnRestartStatus.restarting;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is VpnRestartState &&
+            status == other.status &&
+            currentRound == other.currentRound &&
+            totalRounds == other.totalRounds &&
+            lastError == other.lastError;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(status, currentRound, totalRounds, lastError);
+}
+
+class VpnRestartStateNotifier extends Notifier<VpnRestartState> {
+  @override
+  VpnRestartState build() => const VpnRestartState();
+
+  void update(VpnRestartState value) {
+    state = value;
+  }
+}
+
+final vpnRestartStateProvider =
+    NotifierProvider<VpnRestartStateNotifier, VpnRestartState>(
+      VpnRestartStateNotifier.new,
+    );
+
 int _nextRunTime(int? shown, Duration elapsed) {
   final rounded = (elapsed.inMilliseconds / 1000).round() * 1000;
   if (shown == null) {
@@ -59,6 +106,11 @@ class SetupAction extends _$SetupAction {
   _SetupInputs? _appliedInputs;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
+  var _vpnRestartInFlight = false;
+
+  static const maxVpnRestartRounds = 2;
+  static const _defaultVpnRestartStopGap = Duration(milliseconds: 500);
+  static const _defaultVpnRestartRoundInterval = Duration(seconds: 2);
 
   @override
   void build() {
@@ -366,11 +418,114 @@ class SetupAction extends _$SetupAction {
   }
 
   Future<void> restartVpn() async {
-    if (!ref.read(isStartProvider)) {
-      return;
+    await restartVpnRounds(rounds: 1);
+  }
+
+  Future<bool> restartVpnRounds({
+    int rounds = 2,
+    Duration stopGap = _defaultVpnRestartStopGap,
+    Duration roundInterval = _defaultVpnRestartRoundInterval,
+  }) async {
+    RangeError.checkValueInInterval(
+      rounds,
+      1,
+      maxVpnRestartRounds,
+      'rounds',
+    );
+    if (_vpnRestartInFlight) {
+      commonPrint.log(
+        '[VPN Restart] Ignored concurrent request (rounds=$rounds)',
+        logLevel: LogLevel.warning,
+      );
+      return false;
     }
-    await setRunning(false);
-    await setRunning(true);
+    if (!ref.read(isStartProvider)) {
+      commonPrint.log(
+        '[VPN Restart] Skipped: VPN is not running (rounds=$rounds)',
+        logLevel: LogLevel.warning,
+      );
+      return false;
+    }
+
+    _vpnRestartInFlight = true;
+    final stateNotifier = ref.read(vpnRestartStateProvider.notifier);
+    var currentRound = 0;
+    commonPrint.log('[VPN Restart] Started (rounds=$rounds)');
+    try {
+      for (var round = 1; round <= rounds; round++) {
+        currentRound = round;
+        stateNotifier.update(
+          VpnRestartState(
+            status: VpnRestartStatus.restarting,
+            currentRound: round,
+            totalRounds: rounds,
+          ),
+        );
+        commonPrint.log('[VPN Restart] Round $round/$rounds: stopping');
+        final stopped = await setRunning(false);
+        if (!ref.mounted) {
+          return false;
+        }
+        if (!stopped) {
+          throw StateError('VPN stop did not complete');
+        }
+        if (stopGap > Duration.zero) {
+          await Future<void>.delayed(stopGap);
+          if (!ref.mounted) {
+            return false;
+          }
+        }
+        commonPrint.log('[VPN Restart] Round $round/$rounds: starting');
+        final started = await setRunning(true);
+        if (!ref.mounted) {
+          return false;
+        }
+        if (!started || !ref.read(isStartProvider)) {
+          throw StateError('VPN start did not complete');
+        }
+        commonPrint.log(
+          '[VPN Restart] Round $round/$rounds: started, waiting '
+          '${roundInterval.inMilliseconds}ms to stabilize',
+        );
+        if (roundInterval > Duration.zero) {
+          await Future<void>.delayed(roundInterval);
+          if (!ref.mounted) {
+            return false;
+          }
+        }
+        if (round < rounds && !ref.read(isStartProvider)) {
+          throw StateError('VPN stopped before next restart round');
+        }
+      }
+      stateNotifier.update(
+        VpnRestartState(
+          status: VpnRestartStatus.succeeded,
+          currentRound: rounds,
+          totalRounds: rounds,
+        ),
+      );
+      commonPrint.log('[VPN Restart] Succeeded ($rounds/$rounds)');
+      return true;
+    } catch (error) {
+      final message = compactError(error);
+      commonPrint.log(
+        '[VPN Restart] Failed at round $currentRound/$rounds: $message',
+        logLevel: LogLevel.error,
+      );
+      if (ref.mounted) {
+        stateNotifier.update(
+          VpnRestartState(
+            status: VpnRestartStatus.failed,
+            currentRound: currentRound,
+            totalRounds: rounds,
+            lastError: message,
+          ),
+        );
+      }
+      return false;
+    } finally {
+      _vpnRestartInFlight = false;
+    }
   }
 
   void _rollbackRunning(_RunRequest request) {

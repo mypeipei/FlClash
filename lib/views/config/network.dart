@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -503,6 +507,71 @@ List<Widget> networkOptionsItems({
   ];
 }
 
+class VpnRestartItem extends ConsumerWidget {
+  final int rounds;
+
+  const VpnRestartItem({super.key, required this.rounds});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final isRunning = ref.watch(isStartProvider);
+    final restartState = ref.watch(vpnRestartStateProvider);
+    final isRestarting = restartState.isRestarting;
+    final isThisActionActive =
+        isRestarting && restartState.totalRounds == rounds;
+    final title = rounds == 1
+        ? appLocalizations.restartVpn
+        : appLocalizations.restartVpnTwoRounds;
+    final subtitle = _subtitleOf(
+      appLocalizations,
+      restartState: restartState,
+      isRunning: isRunning,
+    );
+    final canTap = isRunning && !isRestarting;
+    return ListItem(
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: isThisActionActive
+          ? const RepaintBoundary(child: ActivityIndicator(size: 24))
+          : null,
+      onTap: canTap
+          ? () {
+              unawaited(
+                ref
+                    .read(setupActionProvider.notifier)
+                    .restartVpnRounds(rounds: rounds),
+              );
+            }
+          : null,
+    );
+  }
+
+  String? _subtitleOf(
+    AppLocalizations appLocalizations, {
+    required VpnRestartState restartState,
+    required bool isRunning,
+  }) {
+    if (restartState.isRestarting && restartState.totalRounds == rounds) {
+      return appLocalizations.vpnRestartingRound(
+        restartState.currentRound,
+        restartState.totalRounds,
+      );
+    }
+    if (!isRunning && !restartState.isRestarting) {
+      return appLocalizations.vpnNotRunning;
+    }
+    if (restartState.totalRounds == rounds) {
+      return switch (restartState.status) {
+        VpnRestartStatus.succeeded => appLocalizations.vpnRestartSucceeded,
+        VpnRestartStatus.failed => appLocalizations.vpnRestartFailed,
+        _ => null,
+      };
+    }
+    return null;
+  }
+}
+
 class VpnSections extends ConsumerWidget {
   const VpnSections({super.key});
 
@@ -518,6 +587,8 @@ class VpnSections extends ConsumerWidget {
         generateSection(
           title: 'VPN',
           items: const [
+            VpnRestartItem(rounds: 1),
+            VpnRestartItem(rounds: 2),
             VpnSystemProxyItem(),
             BypassDomainItem(),
             AllowBypassItem(),

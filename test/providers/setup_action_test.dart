@@ -2415,4 +2415,156 @@ void main() {
       },
     );
   });
+
+  group('restartVpnRounds', () {
+    test('restarts once without reapplying profile', () async {
+      markInitialized();
+      await action.setRunning(true);
+      action.coreRunningCalls.clear();
+      final appliesBefore = action.applyProfileCalls;
+
+      final ok = await action.restartVpnRounds(
+        rounds: 1,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+
+      expect(ok, isTrue);
+      expect(action.coreRunningCalls, [false, true]);
+      expect(action.applyProfileCalls, appliesBefore);
+      expect(container.read(isStartProvider), isTrue);
+      expect(
+        container.read(vpnRestartStateProvider),
+        const VpnRestartState(
+          status: VpnRestartStatus.succeeded,
+          currentRound: 1,
+          totalRounds: 1,
+        ),
+      );
+    });
+
+    test('restarts two rounds sequentially and updates progress', () async {
+      markInitialized();
+      await action.setRunning(true);
+      action.coreRunningCalls.clear();
+      final seen = <VpnRestartState>[];
+      container.listen(vpnRestartStateProvider, (_, next) => seen.add(next));
+
+      final ok = await action.restartVpnRounds(
+        rounds: 2,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+
+      expect(ok, isTrue);
+      expect(action.coreRunningCalls, [false, true, false, true]);
+      expect(container.read(isStartProvider), isTrue);
+      expect(seen, const [
+        VpnRestartState(
+          status: VpnRestartStatus.restarting,
+          currentRound: 1,
+          totalRounds: 2,
+        ),
+        VpnRestartState(
+          status: VpnRestartStatus.restarting,
+          currentRound: 2,
+          totalRounds: 2,
+        ),
+        VpnRestartState(
+          status: VpnRestartStatus.succeeded,
+          currentRound: 2,
+          totalRounds: 2,
+        ),
+      ]);
+    });
+
+    test('skips when VPN is not running', () async {
+      markInitialized();
+
+      final ok = await action.restartVpnRounds(
+        rounds: 1,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+
+      expect(ok, isFalse);
+      expect(action.coreRunningCalls, isEmpty);
+      expect(
+        container.read(vpnRestartStateProvider),
+        const VpnRestartState(),
+      );
+    });
+
+    test('ignores concurrent restart requests', () async {
+      markInitialized();
+      await action.setRunning(true);
+      action.coreRunningCalls.clear();
+      action.blockCoreCalls = true;
+
+      final first = action.restartVpnRounds(
+        rounds: 1,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final second = await action.restartVpnRounds(
+        rounds: 2,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+      expect(second, isFalse);
+
+      action.blockCoreCalls = false;
+      for (final gate in List.of(action.pendingCoreCalls)) {
+        if (!gate.isCompleted) {
+          gate.complete();
+        }
+      }
+
+      expect(await first, isTrue);
+      expect(action.coreRunningCalls, [false, true]);
+    });
+
+    test('records failure and clears in-flight lock when start fails', () async {
+      markInitialized();
+      await action.setRunning(true);
+      action.coreRunningCalls.clear();
+      action.coreRunningError = StateError('vpn start failed');
+
+      final ok = await action.restartVpnRounds(
+        rounds: 1,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+
+      expect(ok, isFalse);
+      final state = container.read(vpnRestartStateProvider);
+      expect(state.status, VpnRestartStatus.failed);
+      expect(state.currentRound, 1);
+      expect(state.totalRounds, 1);
+      expect(state.lastError, contains('vpn start failed'));
+
+      action.coreRunningError = null;
+      await action.setRunning(true);
+      final retryOk = await action.restartVpnRounds(
+        rounds: 1,
+        stopGap: Duration.zero,
+        roundInterval: Duration.zero,
+      );
+      expect(retryOk, isTrue);
+    });
+
+    test('rejects invalid round counts', () async {
+      markInitialized();
+      await expectLater(
+        () => action.restartVpnRounds(rounds: 0),
+        throwsA(isA<RangeError>()),
+      );
+      await expectLater(
+        () => action.restartVpnRounds(rounds: 3),
+        throwsA(isA<RangeError>()),
+      );
+    });
+  });
 }

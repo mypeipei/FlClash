@@ -1235,5 +1235,11 @@
   "selectHttpRequestHint": "这里会显示它的请求、响应和耗时",
   "httpConditionShows": "将筛出 {count} 个请求",
   "httpConditionValuesIn": "当前请求里的{field}",
-  "httpConditionTip": "同一字段的条件满足其一即可，不同字段的都要满足。"
+  "httpConditionTip": "同一字段的条件满足其一即可，不同字段的都要满足。",
+  "restartVpn": "单次重启 VPN",
+  "restartVpnTwoRounds": "连续重启 VPN（2 轮）",
+  "vpnRestartingRound": "正在重启 VPN（第 {current}/{total} 轮）...",
+  "vpnRestartSucceeded": "VPN 重启成功",
+  "vpnRestartFailed": "VPN 重启失败",
+  "vpnNotRunning": "VPN 未运行"
 }

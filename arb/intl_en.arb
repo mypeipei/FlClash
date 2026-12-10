@@ -1421,5 +1421,21 @@
       }
     }
   },
-  "httpConditionTip": "Conditions on one field match any of them, on different fields all."
+  "httpConditionTip": "Conditions on one field match any of them, on different fields all.",
+  "restartVpn": "Restart VPN",
+  "restartVpnTwoRounds": "Restart VPN (2 rounds)",
+  "vpnRestartingRound": "Restarting VPN ({current}/{total})...",
+  "@vpnRestartingRound": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vpnRestartSucceeded": "VPN restarted",
+  "vpnRestartFailed": "VPN restart failed",
+  "vpnNotRunning": "VPN is not running"
 }
