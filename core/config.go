@@ -161,6 +161,7 @@ func applyConfig(params *SetupParams) error {
 	}
 
 	currentConfig = cfg
+	closeActiveTailscaleOutbounds()
 	hub.ApplyConfig(cfg)
 	currentRuleTable.observe()
 	patchSelectGroup(params.SelectedMap)
