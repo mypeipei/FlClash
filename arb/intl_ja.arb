@@ -1256,5 +1256,11 @@
   "vpnRecoveryStateOffline": "オフライン",
   "vpnRecoveryStateUnknown": "未確認",
   "vpnRecoveryIdentityConflict": "ID 競合を検出しました",
-  "vpnRecoveryLogs": "復旧ログ"
+  "vpnRecoveryLogs": "復旧ログ",
+  "vpnRecoveryStateIpv4Direct": "Direct（IPv4）",
+  "vpnRecoveryStateProbeTimeout": "プローブタイムアウト",
+  "vpnRecoveryStateCoreNotReady": "Core 未準備",
+  "vpnRecoveryPeerAuto": "リモートピアを自動選択",
+  "vpnRecoveryCopyLogs": "ログをすべてコピー",
+  "vpnRecoveryLogsCopied": "復旧ログをコピーしました"
 }

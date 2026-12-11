@@ -1452,5 +1452,11 @@
   "vpnRecoveryStateOffline": "Offline",
   "vpnRecoveryStateUnknown": "Not Checked",
   "vpnRecoveryIdentityConflict": "Identity Conflict Detected",
-  "vpnRecoveryLogs": "Recovery Logs"
+  "vpnRecoveryLogs": "Recovery Logs",
+  "vpnRecoveryStateIpv4Direct": "Direct (IPv4)",
+  "vpnRecoveryStateProbeTimeout": "Probe Timed Out",
+  "vpnRecoveryStateCoreNotReady": "Core Not Ready",
+  "vpnRecoveryPeerAuto": "Auto-select remote peer",
+  "vpnRecoveryCopyLogs": "Copy Full Logs",
+  "vpnRecoveryLogsCopied": "Recovery logs copied"
 }

@@ -78,6 +78,9 @@ jobs:
           path: lib/l10n/
           overwrite: true
 
+      - name: Check Dart format
+        run: dart format --output=none --set-exit-if-changed lib test tool plugins
+
       - name: Flutter analyze
         run: flutter analyze --no-fatal-infos
 

@@ -1256,5 +1256,11 @@
   "vpnRecoveryStateOffline": "Hors ligne",
   "vpnRecoveryStateUnknown": "Non vérifié",
   "vpnRecoveryIdentityConflict": "Conflit d’identité détecté",
-  "vpnRecoveryLogs": "Journaux de récupération"
+  "vpnRecoveryLogs": "Journaux de récupération",
+  "vpnRecoveryStateIpv4Direct": "Direct (IPv4)",
+  "vpnRecoveryStateProbeTimeout": "Délai de sonde dépassé",
+  "vpnRecoveryStateCoreNotReady": "Noyau non prêt",
+  "vpnRecoveryPeerAuto": "Sélection auto du nœud distant",
+  "vpnRecoveryCopyLogs": "Copier les journaux complets",
+  "vpnRecoveryLogsCopied": "Journaux de récupération copiés"
 }

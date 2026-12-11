@@ -1256,5 +1256,11 @@
   "vpnRecoveryStateOffline": "Не в сети",
   "vpnRecoveryStateUnknown": "Не проверено",
   "vpnRecoveryIdentityConflict": "Обнаружен конфликт идентификации",
-  "vpnRecoveryLogs": "Журнал восстановления"
+  "vpnRecoveryLogs": "Журнал восстановления",
+  "vpnRecoveryStateIpv4Direct": "Direct (IPv4)",
+  "vpnRecoveryStateProbeTimeout": "Тайм-аут проверки",
+  "vpnRecoveryStateCoreNotReady": "Ядро не готово",
+  "vpnRecoveryPeerAuto": "Автовыбор удалённого узла",
+  "vpnRecoveryCopyLogs": "Скопировать весь журнал",
+  "vpnRecoveryLogsCopied": "Журнал восстановления скопирован"
 }

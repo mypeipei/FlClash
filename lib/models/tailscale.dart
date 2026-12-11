@@ -115,6 +115,21 @@ class TailscaleStatusResult {
     );
   }
 
+  bool isSelfIp(String ip) {
+    final normalized = ip.trim();
+    return normalized.isNotEmpty && selfIps.contains(normalized);
+  }
+
+  List<TailscalePeerSnapshot> get remotePeers {
+    return peers
+        .where(
+          (peer) =>
+              peer.primaryIp.isNotEmpty &&
+              !peer.tailscaleIps.any(selfIps.contains),
+        )
+        .toList(growable: false);
+  }
+
   TailscalePeerSnapshot? findPeerByIp(String targetIp) {
     final normalized = targetIp.trim();
     if (normalized.isEmpty) {
@@ -170,6 +185,22 @@ class TailscalePingResult {
 
   bool get isIpv6Direct => err.isEmpty && derpRegionId == 0 && isIpv6Endpoint;
 
+  bool get isIpv4Direct =>
+      err.isEmpty &&
+      derpRegionId == 0 &&
+      endpoint.isNotEmpty &&
+      !isIpv6Endpoint;
+
   bool get isDerp =>
       err.isEmpty && (derpRegionId > 0 || derpRegionCode.isNotEmpty);
+
+  bool get isTimeout {
+    if (err.isEmpty) {
+      return false;
+    }
+    final lower = err.toLowerCase();
+    return lower.contains('timeout') ||
+        lower.contains('timed out') ||
+        lower.contains('deadline exceeded');
+  }
 }

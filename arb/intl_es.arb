@@ -1256,5 +1256,11 @@
   "vpnRecoveryStateOffline": "Desconectado",
   "vpnRecoveryStateUnknown": "Sin comprobar",
   "vpnRecoveryIdentityConflict": "Conflicto de identidad detectado",
-  "vpnRecoveryLogs": "Registros de recuperación"
+  "vpnRecoveryLogs": "Registros de recuperación",
+  "vpnRecoveryStateIpv4Direct": "Direct (IPv4)",
+  "vpnRecoveryStateProbeTimeout": "Tiempo de espera agotado",
+  "vpnRecoveryStateCoreNotReady": "Núcleo no listo",
+  "vpnRecoveryPeerAuto": "Selección automática de nodo remoto",
+  "vpnRecoveryCopyLogs": "Copiar registros completos",
+  "vpnRecoveryLogsCopied": "Registros de recuperación copiados"
 }

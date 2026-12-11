@@ -11,14 +11,17 @@ import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const defaultTailscaleDirectPeerIp = '100.100.168.78';
 const _savedPeerPrefKey = 'tailscale_direct_last_peer_ip';
-const _maxRecoveryLogEntries = 30;
+const _savedStackPrefKey = 'tailscale_direct_last_success_stack';
+const _maxRecoveryLogEntries = 100;
 
 enum TailscaleLinkState {
   unknown,
+  coreNotReady,
   offline,
+  probeTimeout,
   derp,
+  ipv4Direct,
   directCandidate,
   directStable,
 }
@@ -26,6 +29,7 @@ enum TailscaleLinkState {
 enum VpnRecoveryPhase {
   idle,
   probing,
+  waitingCoreReady,
   waitingHolePunch,
   confirmingStability,
   restartingVpn,
@@ -39,26 +43,32 @@ enum VpnRecoveryPhase {
 @immutable
 class VpnRecoveryConfig {
   final Duration holePunchWait;
+  final Duration postRestartHolePunchWait;
   final Duration holePunchPollInterval;
+  final Duration coreReadyTimeout;
+  final Duration coreReadyPollInterval;
   final int stabilityRequiredCount;
   final Duration stabilityProbeInterval;
   final Duration stabilityObserveDuration;
-  final Duration postRestartSettle;
+  final Duration stabilityObserveCheckInterval;
   final Duration stackSyncDelay;
   final int maxSameStackRestarts;
   final Duration cooldownDuration;
   final List<TunStack> stackRotationOrder;
 
   const VpnRecoveryConfig({
-    this.holePunchWait = const Duration(seconds: 30),
+    this.holePunchWait = const Duration(seconds: 60),
+    this.postRestartHolePunchWait = const Duration(seconds: 45),
     this.holePunchPollInterval = const Duration(seconds: 5),
+    this.coreReadyTimeout = const Duration(seconds: 15),
+    this.coreReadyPollInterval = const Duration(seconds: 1),
     this.stabilityRequiredCount = 3,
     this.stabilityProbeInterval = const Duration(seconds: 2),
-    this.stabilityObserveDuration = const Duration(seconds: 10),
-    this.postRestartSettle = const Duration(seconds: 5),
+    this.stabilityObserveDuration = const Duration(seconds: 30),
+    this.stabilityObserveCheckInterval = const Duration(seconds: 10),
     this.stackSyncDelay = const Duration(milliseconds: 300),
     this.maxSameStackRestarts = 2,
-    this.cooldownDuration = const Duration(seconds: 30),
+    this.cooldownDuration = const Duration(seconds: 60),
     this.stackRotationOrder = const [
       TunStack.system,
       TunStack.mips,
@@ -81,8 +91,11 @@ class VpnRecoveryState {
   final int restartRound;
   final int maxRestartRounds;
   final bool allowStackRotation;
+  final TunStack? lastSuccessfulStack;
+  final String? stopReason;
   final bool identityConflict;
   final String? identityConflictReason;
+  final List<String> selfIps;
   final List<TailscalePeerSnapshot> peers;
   final List<String> logs;
   final DateTime? cooldownUntil;
@@ -90,7 +103,7 @@ class VpnRecoveryState {
   const VpnRecoveryState({
     this.phase = VpnRecoveryPhase.idle,
     this.linkState = TailscaleLinkState.unknown,
-    this.targetPeerIp = defaultTailscaleDirectPeerIp,
+    this.targetPeerIp = '',
     this.proxyName = '',
     this.endpoint = '',
     this.derpRegionCode = '',
@@ -100,8 +113,11 @@ class VpnRecoveryState {
     this.restartRound = 0,
     this.maxRestartRounds = 2,
     this.allowStackRotation = false,
+    this.lastSuccessfulStack,
+    this.stopReason,
     this.identityConflict = false,
     this.identityConflictReason,
+    this.selfIps = const [],
     this.peers = const [],
     this.logs = const [],
     this.cooldownUntil,
@@ -109,6 +125,7 @@ class VpnRecoveryState {
 
   bool get isBusy => switch (phase) {
     VpnRecoveryPhase.probing ||
+    VpnRecoveryPhase.waitingCoreReady ||
     VpnRecoveryPhase.waitingHolePunch ||
     VpnRecoveryPhase.confirmingStability ||
     VpnRecoveryPhase.restartingVpn ||
@@ -120,6 +137,8 @@ class VpnRecoveryState {
     final until = cooldownUntil;
     return until != null && DateTime.now().isBefore(until);
   }
+
+  String get fullLogText => logs.join('\n');
 
   VpnRecoveryState copyWith({
     VpnRecoveryPhase? phase,
@@ -135,9 +154,13 @@ class VpnRecoveryState {
     int? restartRound,
     int? maxRestartRounds,
     bool? allowStackRotation,
+    TunStack? lastSuccessfulStack,
+    String? stopReason,
+    bool clearStopReason = false,
     bool? identityConflict,
     String? identityConflictReason,
     bool clearIdentityConflictReason = false,
+    List<String>? selfIps,
     List<TailscalePeerSnapshot>? peers,
     List<String>? logs,
     DateTime? cooldownUntil,
@@ -157,10 +180,13 @@ class VpnRecoveryState {
       restartRound: restartRound ?? this.restartRound,
       maxRestartRounds: maxRestartRounds ?? this.maxRestartRounds,
       allowStackRotation: allowStackRotation ?? this.allowStackRotation,
+      lastSuccessfulStack: lastSuccessfulStack ?? this.lastSuccessfulStack,
+      stopReason: clearStopReason ? null : (stopReason ?? this.stopReason),
       identityConflict: identityConflict ?? this.identityConflict,
       identityConflictReason: clearIdentityConflictReason
           ? null
           : (identityConflictReason ?? this.identityConflictReason),
+      selfIps: selfIps ?? this.selfIps,
       peers: peers ?? this.peers,
       logs: logs ?? this.logs,
       cooldownUntil: clearCooldown
@@ -177,9 +203,11 @@ final vpnRecoveryConfigProvider = Provider<VpnRecoveryConfig>(
 class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   var _operationId = 0;
   var _busy = false;
-  var _loadedSavedPeer = false;
+  var _loadedPrefs = false;
 
   VpnRecoveryConfig get _config => ref.read(vpnRecoveryConfigProvider);
+
+  TunStack get _currentStack => ref.read(patchClashConfigProvider).tun.stack;
 
   @override
   VpnRecoveryState build() {
@@ -187,33 +215,55 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   }
 
   Future<void> loadSavedPeer() async {
-    if (_loadedSavedPeer) {
+    if (_loadedPrefs) {
       return;
     }
-    _loadedSavedPeer = true;
+    _loadedPrefs = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_savedPeerPrefKey)?.trim();
-      if (ref.mounted && saved != null && saved.isNotEmpty) {
-        state = state.copyWith(targetPeerIp: saved);
+      final savedPeer = prefs.getString(_savedPeerPrefKey)?.trim();
+      final savedStackName = prefs.getString(_savedStackPrefKey)?.trim();
+      TunStack? savedStack;
+      if (savedStackName != null && savedStackName.isNotEmpty) {
+        for (final stack in TunStack.values) {
+          if (stack.name == savedStackName) {
+            savedStack = stack;
+            break;
+          }
+        }
+      }
+      if (ref.mounted) {
+        state = state.copyWith(
+          targetPeerIp: (savedPeer != null && savedPeer.isNotEmpty)
+              ? savedPeer
+              : state.targetPeerIp,
+          lastSuccessfulStack: savedStack,
+        );
       }
     } catch (_) {}
   }
 
-  Future<void> _saveLastSucceededPeer(String ip) async {
+  Future<void> _saveLastSuccess(String ip, TunStack stack) async {
     final trimmed = ip.trim();
-    if (trimmed.isEmpty) {
-      return;
-    }
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_savedPeerPrefKey, trimmed);
+      if (trimmed.isNotEmpty) {
+        await prefs.setString(_savedPeerPrefKey, trimmed);
+      }
+      await prefs.setString(_savedStackPrefKey, stack.name);
     } catch (_) {}
   }
 
   void selectPeer(String peerIp) {
     final trimmed = peerIp.trim();
     if (trimmed.isEmpty || _busy) {
+      return;
+    }
+    if (state.selfIps.contains(trimmed)) {
+      _recordLog(
+        'Ignored self IP selection: $trimmed',
+        level: LogLevel.warning,
+      );
       return;
     }
     state = state.copyWith(targetPeerIp: trimmed);
@@ -225,6 +275,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       return;
     }
     state = state.copyWith(allowStackRotation: enabled);
+    _recordLog('Allow stack rotation set to $enabled');
   }
 
   void cancelRecovery() {
@@ -232,8 +283,14 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       return;
     }
     _operationId++;
-    _recordLog('Recovery cancelled by user', level: LogLevel.warning);
-    state = state.copyWith(phase: VpnRecoveryPhase.cancelled);
+    _recordLog(
+      'Recovery cancelled by user (stack=${_currentStack.name})',
+      level: LogLevel.warning,
+    );
+    state = state.copyWith(
+      phase: VpnRecoveryPhase.cancelled,
+      stopReason: 'cancelled by user',
+    );
   }
 
   void _recordLog(String message, {LogLevel level = LogLevel.info}) {
@@ -275,6 +332,39 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         .pingTailscalePeer(targetIp: targetIp, proxyName: proxyName);
   }
 
+  String _resolveTargetPeer(TailscaleStatusResult status) {
+    final remotePeers = status.remotePeers;
+    final current = state.targetPeerIp.trim();
+    if (current.isNotEmpty && !status.isSelfIp(current)) {
+      return current;
+    }
+    if (current.isNotEmpty && status.isSelfIp(current)) {
+      _recordLog(
+        'Excluded self IP $current as target peer; selecting remote peer',
+        level: LogLevel.warning,
+      );
+    }
+    for (final peer in remotePeers) {
+      if (peer.online && peer.primaryIp.isNotEmpty) {
+        state = state.copyWith(targetPeerIp: peer.primaryIp);
+        _recordLog('Auto-selected online remote peer: ${peer.displayLabel}');
+        return peer.primaryIp;
+      }
+    }
+    if (remotePeers.isNotEmpty) {
+      final fallback = remotePeers.first.primaryIp;
+      state = state.copyWith(targetPeerIp: fallback);
+      _recordLog(
+        'Auto-selected remote peer: ${remotePeers.first.displayLabel}',
+      );
+      return fallback;
+    }
+    if (current.isNotEmpty && status.isSelfIp(current)) {
+      state = state.copyWith(targetPeerIp: '');
+    }
+    return '';
+  }
+
   Future<TailscaleLinkState> probeOnce() async {
     await loadSavedPeer();
     if (_busy || ref.read(setupActionProvider.notifier).isVpnRestartInFlight) {
@@ -289,17 +379,31 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     state = state.copyWith(
       phase: VpnRecoveryPhase.probing,
       consecutiveDirectHits: 0,
+      clearStopReason: true,
     );
+    _recordLog('Manual status check started (stack=${_currentStack.name})');
     try {
       final result = await _probeSingleSample(opId);
-      if (_isCancelled(opId)) {
+      if (_isCancelled(opId) || state.identityConflict) {
         return state.linkState;
       }
-      if (state.identityConflict) {
-        return TailscaleLinkState.offline;
+      if (result == TailscaleLinkState.directCandidate) {
+        final confirmed = await _confirmStableDirect(
+          opId,
+          reason: 'manual check confirmed stable IPv6 Direct',
+        );
+        if (_isCancelled(opId) || state.identityConflict) {
+          return state.linkState;
+        }
+        if (confirmed) {
+          return TailscaleLinkState.directStable;
+        }
+        if (state.linkState == TailscaleLinkState.directCandidate) {
+          state = state.copyWith(linkState: TailscaleLinkState.derp);
+        }
       }
       state = state.copyWith(phase: VpnRecoveryPhase.idle);
-      return result;
+      return state.linkState;
     } finally {
       _busy = false;
     }
@@ -314,17 +418,50 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         derpRegionId: 0,
         clearLatency: true,
       );
+      _recordLog('Probe -> Offline (VPN is stopped)', level: LogLevel.warning);
       return TailscaleLinkState.offline;
     }
 
-    final status = await fetchStatus();
+    final TailscaleStatusResult status;
+    try {
+      status = await fetchStatus();
+    } on TimeoutException {
+      if (_isCancelled(opId)) {
+        return state.linkState;
+      }
+      state = state.copyWith(
+        linkState: TailscaleLinkState.probeTimeout,
+        clearLatency: true,
+      );
+      _recordLog(
+        'Probe -> Timeout (status query timed out)',
+        level: LogLevel.warning,
+      );
+      return TailscaleLinkState.probeTimeout;
+    } catch (error) {
+      if (_isCancelled(opId)) {
+        return state.linkState;
+      }
+      state = state.copyWith(
+        linkState: TailscaleLinkState.coreNotReady,
+        clearLatency: true,
+      );
+      _recordLog(
+        'Probe -> Core not ready (${compactError(error)})',
+        level: LogLevel.warning,
+      );
+      return TailscaleLinkState.coreNotReady;
+    }
+
     if (_isCancelled(opId)) {
       return state.linkState;
     }
 
+    final remotePeers = status.remotePeers;
     state = state.copyWith(
       proxyName: status.proxyName,
-      peers: status.peers,
+      selfIps: status.selfIps,
+      peers: remotePeers,
       identityConflict: status.identityConflict,
       identityConflictReason: status.identityConflictReason.isEmpty
           ? null
@@ -341,6 +478,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       state = state.copyWith(
         phase: VpnRecoveryPhase.identityConflict,
         linkState: TailscaleLinkState.offline,
+        stopReason: 'identity conflict: ${status.identityConflictReason}',
       );
       return TailscaleLinkState.offline;
     }
@@ -349,16 +487,36 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         !status.started ||
         status.backendState != 'Running') {
       state = state.copyWith(
+        linkState: TailscaleLinkState.coreNotReady,
+        endpoint: '',
+        derpRegionCode: '',
+        derpRegionId: 0,
+        clearLatency: true,
+      );
+      _recordLog(
+        'Probe -> Core not ready (available=${status.available}, '
+        'started=${status.started}, backend=${status.backendState})',
+        level: LogLevel.warning,
+      );
+      return TailscaleLinkState.coreNotReady;
+    }
+
+    final targetIp = _resolveTargetPeer(status);
+    if (targetIp.isEmpty) {
+      state = state.copyWith(
         linkState: TailscaleLinkState.offline,
         endpoint: '',
         derpRegionCode: '',
         derpRegionId: 0,
         clearLatency: true,
       );
+      _recordLog(
+        'Probe -> Offline (no valid remote Tailscale peer found)',
+        level: LogLevel.warning,
+      );
       return TailscaleLinkState.offline;
     }
 
-    final targetIp = state.targetPeerIp;
     final peer = status.findPeerByIp(targetIp);
     if (peer != null && !peer.online) {
       state = state.copyWith(
@@ -368,10 +526,32 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         derpRegionId: 0,
         clearLatency: true,
       );
+      _recordLog(
+        'Probe $targetIp -> Offline (peer reports online=false)',
+        level: LogLevel.warning,
+      );
       return TailscaleLinkState.offline;
     }
 
-    final ping = await pingPeer(targetIp, proxyName: status.proxyName);
+    final TailscalePingResult ping;
+    try {
+      ping = await pingPeer(targetIp, proxyName: status.proxyName);
+    } on TimeoutException {
+      if (_isCancelled(opId)) {
+        return state.linkState;
+      }
+      state = state.copyWith(
+        linkState: TailscaleLinkState.probeTimeout,
+        clearLatency: true,
+      );
+      _recordLog(
+        'Probe $targetIp -> Timeout '
+        '(RPC timed out, stack=${_currentStack.name})',
+        level: LogLevel.warning,
+      );
+      return TailscaleLinkState.probeTimeout;
+    }
+
     if (_isCancelled(opId)) {
       return state.linkState;
     }
@@ -386,9 +566,26 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       );
       _recordLog(
         'Probe $targetIp -> IPv6 Direct candidate ${ping.endpoint} '
-        '(${ping.latencyMs.toStringAsFixed(1)} ms)',
+        '(${ping.latencyMs.toStringAsFixed(1)} ms, '
+        'stack=${_currentStack.name})',
       );
       return TailscaleLinkState.directCandidate;
+    }
+
+    if (ping.isIpv4Direct) {
+      state = state.copyWith(
+        linkState: TailscaleLinkState.ipv4Direct,
+        endpoint: ping.endpoint,
+        derpRegionCode: '',
+        derpRegionId: 0,
+        latencyMs: ping.latencyMs,
+      );
+      _recordLog(
+        'Probe $targetIp -> IPv4 Direct ${ping.endpoint} '
+        '(${ping.latencyMs.toStringAsFixed(1)} ms, '
+        'stack=${_currentStack.name})',
+      );
+      return TailscaleLinkState.ipv4Direct;
     }
 
     if (ping.isDerp || (peer != null && peer.online && ping.err.isEmpty)) {
@@ -404,9 +601,24 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       );
       _recordLog(
         'Probe $targetIp -> DERP (${state.derpRegionCode}, '
-        'regionId=${ping.derpRegionId}, endpoint=${ping.endpoint})',
+        'regionId=${ping.derpRegionId}, stack=${_currentStack.name})',
       );
       return TailscaleLinkState.derp;
+    }
+
+    if (ping.isTimeout) {
+      state = state.copyWith(
+        linkState: TailscaleLinkState.probeTimeout,
+        endpoint: ping.endpoint,
+        derpRegionCode: ping.derpRegionCode,
+        derpRegionId: ping.derpRegionId,
+        clearLatency: true,
+      );
+      _recordLog(
+        'Probe $targetIp -> Timeout (${ping.err}, stack=${_currentStack.name})',
+        level: LogLevel.warning,
+      );
+      return TailscaleLinkState.probeTimeout;
     }
 
     state = state.copyWith(
@@ -417,25 +629,98 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       clearLatency: true,
     );
     _recordLog(
-      'Probe $targetIp -> Offline (${ping.err})',
+      'Probe $targetIp -> Offline (${ping.err}, stack=${_currentStack.name})',
       level: LogLevel.warning,
     );
     return TailscaleLinkState.offline;
   }
 
+  Future<bool> _waitForCoreReady(int opId) async {
+    state = state.copyWith(phase: VpnRecoveryPhase.waitingCoreReady);
+    final timeout = _config.coreReadyTimeout;
+    final poll = _config.coreReadyPollInterval;
+    var elapsed = Duration.zero;
+    _recordLog(
+      'Waiting up to ${timeout.inSeconds}s for VPN/Core readiness '
+      '(stack=${_currentStack.name})',
+    );
+
+    while (true) {
+      if (_isCancelled(opId)) {
+        return false;
+      }
+      if (ref.read(isStartProvider)) {
+        try {
+          final status = await fetchStatus();
+          if (_isCancelled(opId)) {
+            return false;
+          }
+          state = state.copyWith(
+            proxyName: status.proxyName,
+            selfIps: status.selfIps,
+            peers: status.remotePeers,
+            identityConflict: status.identityConflict,
+            identityConflictReason: status.identityConflictReason.isEmpty
+                ? null
+                : status.identityConflictReason,
+            clearIdentityConflictReason: status.identityConflictReason.isEmpty,
+          );
+          if (status.identityConflict) {
+            _recordLog(
+              'Identity conflict during readiness wait '
+              '(${status.identityConflictReason}); halting immediately',
+              level: LogLevel.error,
+            );
+            state = state.copyWith(
+              phase: VpnRecoveryPhase.identityConflict,
+              linkState: TailscaleLinkState.offline,
+              stopReason: 'identity conflict: ${status.identityConflictReason}',
+            );
+            return false;
+          }
+          if (status.available &&
+              status.started &&
+              status.backendState == 'Running') {
+            _recordLog(
+              'VPN/Core ready after ${elapsed.inSeconds}s '
+              '(stack=${_currentStack.name})',
+            );
+            return true;
+          }
+        } catch (_) {}
+      }
+      if (elapsed >= timeout) {
+        state = state.copyWith(linkState: TailscaleLinkState.coreNotReady);
+        _recordLog(
+          'VPN/Core not ready after ${timeout.inSeconds}s '
+          '(stack=${_currentStack.name})',
+          level: LogLevel.warning,
+        );
+        return false;
+      }
+      final step = (timeout - elapsed) < poll ? (timeout - elapsed) : poll;
+      if (!await _delay(step, opId)) {
+        return false;
+      }
+      elapsed += step;
+    }
+  }
+
   /// Requires [VpnRecoveryConfig.stabilityRequiredCount] consecutive IPv6
   /// Direct pings separated by [VpnRecoveryConfig.stabilityProbeInterval],
-  /// followed by [VpnRecoveryConfig.stabilityObserveDuration] without
-  /// regression to DERP/Offline or identity conflict.
-  Future<bool> _confirmStableDirect(int opId) async {
+  /// followed by [VpnRecoveryConfig.stabilityObserveDuration] observation
+  /// with periodic regression checks.
+  Future<bool> _confirmStableDirect(int opId, {required String reason}) async {
     final required = _config.stabilityRequiredCount;
+    final observe = _config.stabilityObserveDuration;
     state = state.copyWith(
       phase: VpnRecoveryPhase.confirmingStability,
       consecutiveDirectHits: 0,
     );
     _recordLog(
-      'Confirming IPv6 Direct stability ($required consecutive probes + '
-      '${_config.stabilityObserveDuration.inSeconds}s observation)',
+      'Confirming IPv6 Direct stability ($required probes @ '
+      '${_config.stabilityProbeInterval.inSeconds}s + ${observe.inSeconds}s '
+      'observation, stack=${_currentStack.name})',
     );
 
     for (var hit = 1; hit <= required; hit++) {
@@ -446,75 +731,104 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       if (sample != TailscaleLinkState.directCandidate) {
         state = state.copyWith(consecutiveDirectHits: 0);
         _recordLog(
-          'Stability check reset at $hit/$required (state=${sample.name})',
+          'Stability check failed at $hit/$required (state=${sample.name})',
           level: LogLevel.warning,
         );
         return false;
       }
       state = state.copyWith(consecutiveDirectHits: hit);
-      if (hit < required) {
-        if (!await _delay(_config.stabilityProbeInterval, opId)) {
-          return false;
-        }
+      if (hit < required &&
+          !await _delay(_config.stabilityProbeInterval, opId)) {
+        return false;
       }
     }
 
     _recordLog(
       '$required/$required IPv6 Direct probes passed; observing '
-      '${_config.stabilityObserveDuration.inSeconds}s for regression',
+      '${observe.inSeconds}s for regression',
     );
-    if (!await _delay(_config.stabilityObserveDuration, opId)) {
-      return false;
+    final checkStep = _config.stabilityObserveCheckInterval > Duration.zero
+        ? _config.stabilityObserveCheckInterval
+        : observe;
+    var observed = Duration.zero;
+    while (observed < observe) {
+      final step = (observe - observed) < checkStep
+          ? (observe - observed)
+          : checkStep;
+      if (!await _delay(step, opId)) {
+        return false;
+      }
+      observed += step;
+      final check = await _probeSingleSample(opId);
+      if (_isCancelled(opId) || state.identityConflict) {
+        return false;
+      }
+      if (check != TailscaleLinkState.directCandidate) {
+        state = state.copyWith(consecutiveDirectHits: 0);
+        _recordLog(
+          'Regression detected at ${observed.inSeconds}s/'
+          '${observe.inSeconds}s (state=${check.name})',
+          level: LogLevel.warning,
+        );
+        return false;
+      }
     }
 
-    final finalCheck = await _probeSingleSample(opId);
-    if (_isCancelled(opId) || state.identityConflict) {
-      return false;
-    }
-    if (finalCheck != TailscaleLinkState.directCandidate) {
-      state = state.copyWith(consecutiveDirectHits: 0);
-      _recordLog(
-        'Post-observation regression detected (state=${finalCheck.name})',
-        level: LogLevel.warning,
-      );
-      return false;
+    if (observe == Duration.zero) {
+      final finalCheck = await _probeSingleSample(opId);
+      if (_isCancelled(opId) || state.identityConflict) {
+        return false;
+      }
+      if (finalCheck != TailscaleLinkState.directCandidate) {
+        state = state.copyWith(consecutiveDirectHits: 0);
+        _recordLog(
+          'Post-observation regression detected (state=${finalCheck.name})',
+          level: LogLevel.warning,
+        );
+        return false;
+      }
     }
 
+    final confirmedStack = _currentStack;
     state = state.copyWith(
       phase: VpnRecoveryPhase.directConfirmed,
       linkState: TailscaleLinkState.directStable,
       consecutiveDirectHits: required,
+      lastSuccessfulStack: confirmedStack,
+      stopReason: reason,
       clearCooldown: true,
     );
-    await _saveLastSucceededPeer(state.targetPeerIp);
+    await _saveLastSuccess(state.targetPeerIp, confirmedStack);
     _recordLog(
-      'Stable IPv6 Direct confirmed: '
-      '${state.targetPeerIp} via ${state.endpoint}',
+      'Stable IPv6 Direct confirmed: ${state.targetPeerIp} via '
+      '${state.endpoint} (stack=${confirmedStack.name}, stop=$reason)',
     );
     return true;
   }
 
-  Future<bool> _waitForHolePunch(int opId) async {
+  Future<bool> _waitForHolePunch(
+    int opId, {
+    required Duration duration,
+    required String stageLabel,
+  }) async {
     state = state.copyWith(phase: VpnRecoveryPhase.waitingHolePunch);
-    final totalWait = _config.holePunchWait;
     final poll = _config.holePunchPollInterval;
     _recordLog(
-      'Waiting up to ${totalWait.inSeconds}s for automatic hole punch',
+      '$stageLabel: waiting up to ${duration.inSeconds}s for hole punch '
+      '(stack=${_currentStack.name})',
     );
 
     var elapsed = Duration.zero;
-    while (elapsed < totalWait) {
-      final step = (totalWait - elapsed) < poll ? (totalWait - elapsed) : poll;
-      if (!await _delay(step, opId)) {
-        return false;
-      }
-      elapsed += step;
+    while (true) {
       final sample = await _probeSingleSample(opId);
       if (_isCancelled(opId) || state.identityConflict) {
         return false;
       }
       if (sample == TailscaleLinkState.directCandidate) {
-        if (await _confirmStableDirect(opId)) {
+        if (await _confirmStableDirect(
+          opId,
+          reason: '$stageLabel confirmed after ${elapsed.inSeconds}s',
+        )) {
           return true;
         }
         if (_isCancelled(opId) || state.identityConflict) {
@@ -522,12 +836,24 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         }
         state = state.copyWith(phase: VpnRecoveryPhase.waitingHolePunch);
       }
+      if (elapsed >= duration) {
+        break;
+      }
+      final step = (duration - elapsed) < poll ? (duration - elapsed) : poll;
+      if (!await _delay(step, opId)) {
+        return false;
+      }
+      elapsed += step;
     }
-    _recordLog('Automatic hole punch wait timed out (${totalWait.inSeconds}s)');
+
+    _recordLog(
+      '$stageLabel: hole punch window expired after ${elapsed.inSeconds}s '
+      '(stack=${_currentStack.name}, lastState=${state.linkState.name})',
+    );
     return false;
   }
 
-  Future<bool> _restartAndCheck(int opId) async {
+  Future<bool> _restartAndWait(int opId, {required String stageLabel}) async {
     final restarted = await ref
         .read(setupActionProvider.notifier)
         .restartVpnRounds(rounds: 1, allowDuringRecovery: true);
@@ -535,20 +861,32 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       return false;
     }
     if (!restarted) {
-      _recordLog('VPN restart round failed', level: LogLevel.error);
+      _recordLog(
+        '$stageLabel: VPN restart failed (stack=${_currentStack.name})',
+        level: LogLevel.error,
+      );
       return false;
     }
-    if (!await _delay(_config.postRestartSettle, opId)) {
+    if (!await _waitForCoreReady(opId)) {
       return false;
     }
-    final sample = await _probeSingleSample(opId);
-    if (_isCancelled(opId) || state.identityConflict) {
-      return false;
-    }
-    if (sample == TailscaleLinkState.directCandidate) {
-      return _confirmStableDirect(opId);
-    }
-    return false;
+    return _waitForHolePunch(
+      opId,
+      duration: _config.postRestartHolePunchWait,
+      stageLabel: stageLabel,
+    );
+  }
+
+  List<TunStack> _buildStackCandidates(TunStack initialStack) {
+    final preferred = state.lastSuccessfulStack;
+    return [
+      if (preferred != null &&
+          preferred != initialStack &&
+          _config.stackRotationOrder.contains(preferred))
+        preferred,
+      for (final stack in _config.stackRotationOrder)
+        if (stack != initialStack && stack != preferred) stack,
+    ];
   }
 
   Future<bool> startSmartRecovery() async {
@@ -584,26 +922,21 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       consecutiveDirectHits: 0,
       identityConflict: false,
       clearIdentityConflictReason: true,
+      clearStopReason: true,
     );
     _recordLog(
       'Started smart IPv6 Direct recovery (peer=${state.targetPeerIp}, '
-      'allowStackRotation=${state.allowStackRotation})',
+      'stack=${_currentStack.name}, '
+      'allowStackRotation=${state.allowStackRotation}, '
+      'lastSuccessStack=${state.lastSuccessfulStack?.name})',
     );
 
     try {
-      final initial = await _probeSingleSample(opId);
-      if (_isCancelled(opId) || state.identityConflict) {
-        return false;
-      }
-      if (initial == TailscaleLinkState.directCandidate &&
-          await _confirmStableDirect(opId)) {
-        return true;
-      }
-      if (_isCancelled(opId) || state.identityConflict) {
-        return false;
-      }
-
-      if (await _waitForHolePunch(opId)) {
+      if (await _waitForHolePunch(
+        opId,
+        duration: _config.holePunchWait,
+        stageLabel: 'Initial auto hole punch',
+      )) {
         return true;
       }
       if (_isCancelled(opId) || state.identityConflict) {
@@ -615,10 +948,10 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
           phase: VpnRecoveryPhase.restartingVpn,
           restartRound: round,
         );
-        _recordLog(
-          'Same-stack VPN restart round $round/${_config.maxSameStackRestarts}',
-        );
-        if (await _restartAndCheck(opId)) {
+        final label =
+            'Same-stack restart $round/${_config.maxSameStackRestarts}';
+        _recordLog('$label (stack=${_currentStack.name})');
+        if (await _restartAndWait(opId, stageLabel: label)) {
           return true;
         }
         if (_isCancelled(opId) || state.identityConflict) {
@@ -627,14 +960,13 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       }
 
       if (state.allowStackRotation) {
-        final initialStack = ref.read(patchClashConfigProvider).tun.stack;
-        final candidates = _config.stackRotationOrder
-            .where((stack) => stack != initialStack)
-            .toList(growable: false);
+        final initialStack = _currentStack;
+        final candidates = _buildStackCandidates(initialStack);
         var rotated = false;
         for (final stack in candidates) {
           state = state.copyWith(phase: VpnRecoveryPhase.rotatingStack);
-          _recordLog('Rotating TUN stack to ${stack.name} for bounded retry');
+          final label = 'Stack rotation (${stack.name})';
+          _recordLog('Switching TUN stack to ${stack.name} for bounded retry');
           ref
               .read(patchClashConfigProvider.notifier)
               .update((cfg) => cfg.copyWith.tun(stack: stack));
@@ -643,7 +975,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
             await _restoreInitialStack(initialStack);
             return false;
           }
-          if (await _restartAndCheck(opId)) {
+          if (await _restartAndWait(opId, stageLabel: label)) {
             return true;
           }
           if (_isCancelled(opId) || state.identityConflict) {
@@ -658,13 +990,14 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
 
       if (!_isCancelled(opId) && !state.identityConflict) {
         final until = DateTime.now().add(_config.cooldownDuration);
+        const reason = 'exhausted bounded retries; entering 60s cooldown';
         state = state.copyWith(
           phase: VpnRecoveryPhase.failedCooldown,
+          stopReason: reason,
           cooldownUntil: until,
         );
         _recordLog(
-          'Smart recovery exhausted; entering '
-          '${_config.cooldownDuration.inSeconds}s cooldown',
+          'Smart recovery stopped ($reason, stack=${_currentStack.name})',
           level: LogLevel.warning,
         );
       }
@@ -675,6 +1008,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       if (ref.mounted && !state.identityConflict) {
         state = state.copyWith(
           phase: VpnRecoveryPhase.failedCooldown,
+          stopReason: 'error: $message',
           cooldownUntil: DateTime.now().add(_config.cooldownDuration),
         );
       }
@@ -688,7 +1022,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     if (!ref.mounted) {
       return;
     }
-    final current = ref.read(patchClashConfigProvider).tun.stack;
+    final current = _currentStack;
     if (current == initialStack) {
       return;
     }

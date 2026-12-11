@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:fl_clash/enum/enum.dart';
@@ -9,6 +10,9 @@ import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _selfIp = '100.100.168.78';
+const _remotePeerIp = '100.100.168.99';
 
 class _FakeSetupAction extends SetupAction {
   final List<TunStack> restartedStacks = [];
@@ -34,6 +38,8 @@ class _ScriptedVpnRecoveryNotifier extends VpnRecoveryNotifier {
   final Queue<TailscalePingResult> pingQueue;
   TailscaleStatusResult fallbackStatus;
   TailscalePingResult fallbackPing;
+  bool throwPingTimeout = false;
+  Completer<TailscalePingResult>? holdPing;
 
   _ScriptedVpnRecoveryNotifier({
     List<TailscaleStatusResult> statuses = const [],
@@ -49,10 +55,16 @@ class _ScriptedVpnRecoveryNotifier extends VpnRecoveryNotifier {
              proxyName: 'ts-main',
              started: true,
              backendState: 'Running',
+             selfIps: [_selfIp],
              peers: [
                TailscalePeerSnapshot(
-                 hostName: 'home',
-                 tailscaleIps: [defaultTailscaleDirectPeerIp],
+                 hostName: 'phone-self',
+                 tailscaleIps: [_selfIp],
+                 online: true,
+               ),
+               TailscalePeerSnapshot(
+                 hostName: 'home-nas',
+                 tailscaleIps: [_remotePeerIp],
                  online: true,
                  relay: 'hkg',
                ),
@@ -62,7 +74,7 @@ class _ScriptedVpnRecoveryNotifier extends VpnRecoveryNotifier {
            fallbackPing ??
            const TailscalePingResult(
              proxyName: 'ts-main',
-             ip: defaultTailscaleDirectPeerIp,
+             ip: _remotePeerIp,
              derpRegionId: 21,
              derpRegionCode: 'hkg',
              latencyMs: 80,
@@ -81,6 +93,12 @@ class _ScriptedVpnRecoveryNotifier extends VpnRecoveryNotifier {
     String targetIp, {
     String? proxyName,
   }) async {
+    if (holdPing case final gate?) {
+      return gate.future;
+    }
+    if (throwPingTimeout) {
+      throw TimeoutException('ping timed out');
+    }
     if (pingQueue.isNotEmpty) {
       return pingQueue.removeFirst();
     }
@@ -88,34 +106,52 @@ class _ScriptedVpnRecoveryNotifier extends VpnRecoveryNotifier {
   }
 }
 
-const _directPing = TailscalePingResult(
+const _ipv6DirectPing = TailscalePingResult(
   proxyName: 'ts-main',
-  ip: defaultTailscaleDirectPeerIp,
+  ip: _remotePeerIp,
   endpoint: '[2408:8453:3468:fa29:2d8c:5bc4:23c1:d3df]:53601',
   isIpv6Endpoint: true,
   derpRegionId: 0,
-  latencyMs: 18.5,
+  latencyMs: 34.4,
   isDirectCandidate: true,
+);
+
+const _ipv4DirectPing = TailscalePingResult(
+  proxyName: 'ts-main',
+  ip: _remotePeerIp,
+  endpoint: '203.0.113.10:41641',
+  isIpv6Endpoint: false,
+  derpRegionId: 0,
+  latencyMs: 28.0,
 );
 
 const _derpPing = TailscalePingResult(
   proxyName: 'ts-main',
-  ip: defaultTailscaleDirectPeerIp,
+  ip: _remotePeerIp,
   derpRegionId: 21,
   derpRegionCode: 'hkg',
   latencyMs: 85.0,
 );
 
+const _timeoutPing = TailscalePingResult(
+  proxyName: 'ts-main',
+  ip: _remotePeerIp,
+  err: 'context deadline exceeded',
+);
+
 const _fastConfig = VpnRecoveryConfig(
   holePunchWait: Duration(milliseconds: 10),
+  postRestartHolePunchWait: Duration(milliseconds: 10),
   holePunchPollInterval: Duration(milliseconds: 5),
+  coreReadyTimeout: Duration(milliseconds: 10),
+  coreReadyPollInterval: Duration(milliseconds: 5),
   stabilityRequiredCount: 3,
   stabilityProbeInterval: Duration.zero,
-  stabilityObserveDuration: Duration.zero,
-  postRestartSettle: Duration.zero,
+  stabilityObserveDuration: Duration(milliseconds: 10),
+  stabilityObserveCheckInterval: Duration(milliseconds: 5),
   stackSyncDelay: Duration.zero,
   maxSameStackRestarts: 2,
-  cooldownDuration: Duration(seconds: 30),
+  cooldownDuration: Duration(seconds: 60),
 );
 
 void main() {
@@ -146,7 +182,10 @@ void main() {
     return container;
   }
 
-  test('does not treat Online=true DERP peer as Direct', () async {
+  test('auto-selects valid remote peer and excludes self IP', () async {
+    SharedPreferences.setMockInitialValues({
+      'tailscale_direct_last_peer_ip': _selfIp,
+    });
     final setup = _FakeSetupAction();
     final recovery = _ScriptedVpnRecoveryNotifier(pings: [_derpPing]);
     final container = createContainer(recovery: recovery, setup: setup);
@@ -156,35 +195,66 @@ void main() {
         .probeOnce();
 
     expect(linkState, TailscaleLinkState.derp);
-    expect(setup.restartedStacks, isEmpty);
+    final state = container.read(vpnRecoveryProvider);
+    expect(state.targetPeerIp, _remotePeerIp);
+    expect(state.peers.map((p) => p.primaryIp), [_remotePeerIp]);
+  });
+
+  test('distinguishes CoreNotReady, Timeout, IPv4 Direct, and DERP', () async {
+    final setup = _FakeSetupAction();
+    final recovery = _ScriptedVpnRecoveryNotifier(
+      statuses: const [
+        TailscaleStatusResult(
+          available: true,
+          started: false,
+          backendState: 'Starting',
+        ),
+      ],
+      pings: [_timeoutPing, _ipv4DirectPing, _derpPing],
+    );
+    final container = createContainer(recovery: recovery, setup: setup);
+    final notifier = container.read(vpnRecoveryProvider.notifier);
+
+    expect(await notifier.probeOnce(), TailscaleLinkState.coreNotReady);
+    expect(await notifier.probeOnce(), TailscaleLinkState.probeTimeout);
+    expect(await notifier.probeOnce(), TailscaleLinkState.ipv4Direct);
+    expect(await notifier.probeOnce(), TailscaleLinkState.derp);
   });
 
   test(
-    'confirms stable IPv6 Direct after 3 probes + observation with 0 restarts',
+    'probeOnce auto-completes stability check instead of staying confirming',
     () async {
       final setup = _FakeSetupAction();
-      final recovery = _ScriptedVpnRecoveryNotifier(fallbackPing: _directPing);
+      final recovery = _ScriptedVpnRecoveryNotifier(
+        fallbackPing: _ipv6DirectPing,
+      );
       final container = createContainer(recovery: recovery, setup: setup);
 
-      final ok = await container
+      final result = await container
           .read(vpnRecoveryProvider.notifier)
-          .startSmartRecovery();
+          .probeOnce();
 
-      expect(ok, isTrue);
-      expect(setup.restartedStacks, isEmpty);
+      expect(result, TailscaleLinkState.directStable);
       final state = container.read(vpnRecoveryProvider);
       expect(state.phase, VpnRecoveryPhase.directConfirmed);
       expect(state.linkState, TailscaleLinkState.directStable);
-      expect(state.consecutiveDirectHits, 3);
+      expect(state.lastSuccessfulStack, TunStack.mixed);
+      expect(setup.restartedStacks, isEmpty);
     },
   );
 
   test(
-    'does not confirm single IPv6 Direct ping when second probe regresses',
+    'does not confirm Direct when regression occurs during observation window',
     () async {
       final setup = _FakeSetupAction();
       final recovery = _ScriptedVpnRecoveryNotifier(
-        pings: [_directPing, _directPing, _derpPing],
+        pings: [
+          _ipv6DirectPing,
+          _ipv6DirectPing,
+          _ipv6DirectPing,
+          _ipv6DirectPing,
+          _derpPing,
+        ],
         fallbackPing: _derpPing,
       );
       final container = createContainer(recovery: recovery, setup: setup);
@@ -203,36 +273,11 @@ void main() {
   );
 
   test(
-    'halts immediately on identity conflict without restarting VPN',
+    'prioritizes remembered stack when rotation enabled and restores on fail',
     () async {
-      final setup = _FakeSetupAction();
-      final recovery = _ScriptedVpnRecoveryNotifier(
-        fallbackStatus: const TailscaleStatusResult(
-          available: true,
-          proxyName: 'ts-main',
-          started: true,
-          backendState: 'Running',
-          identityConflict: true,
-          identityConflictReason: 'Duplicate node key detected',
-        ),
-      );
-      final container = createContainer(recovery: recovery, setup: setup);
-
-      final ok = await container
-          .read(vpnRecoveryProvider.notifier)
-          .startSmartRecovery();
-
-      expect(ok, isFalse);
-      expect(setup.restartedStacks, isEmpty);
-      final state = container.read(vpnRecoveryProvider);
-      expect(state.phase, VpnRecoveryPhase.identityConflict);
-      expect(state.identityConflict, isTrue);
-    },
-  );
-
-  test(
-    'rotates System -> MIPS -> Mixed when enabled and restores stack on fail',
-    () async {
+      SharedPreferences.setMockInitialValues({
+        'tailscale_direct_last_success_stack': TunStack.mips.name,
+      });
       final setup = _FakeSetupAction();
       final recovery = _ScriptedVpnRecoveryNotifier(fallbackPing: _derpPing);
       final container = createContainer(
@@ -250,14 +295,81 @@ void main() {
       expect(setup.restartedStacks, [
         TunStack.mixed,
         TunStack.mixed,
-        TunStack.system,
         TunStack.mips,
+        TunStack.system,
         TunStack.mixed,
       ]);
       expect(
         container.read(patchClashConfigProvider).tun.stack,
         TunStack.mixed,
       );
+    },
+  );
+
+  test(
+    'halts immediately on identity conflict and preserves stack and identity',
+    () async {
+      final setup = _FakeSetupAction();
+      final recovery = _ScriptedVpnRecoveryNotifier(
+        fallbackStatus: const TailscaleStatusResult(
+          available: true,
+          proxyName: 'ts-main',
+          started: true,
+          backendState: 'Running',
+          identityConflict: true,
+          identityConflictReason: 'Duplicate node key detected',
+        ),
+      );
+      final container = createContainer(
+        recovery: recovery,
+        setup: setup,
+        initialStack: TunStack.mixed,
+      );
+      container.read(vpnRecoveryProvider.notifier).setAllowStackRotation(true);
+
+      final ok = await container
+          .read(vpnRecoveryProvider.notifier)
+          .startSmartRecovery();
+
+      expect(ok, isFalse);
+      expect(setup.restartedStacks, isEmpty);
+      final state = container.read(vpnRecoveryProvider);
+      expect(state.phase, VpnRecoveryPhase.identityConflict);
+      expect(state.identityConflict, isTrue);
+      expect(
+        container.read(patchClashConfigProvider).tun.stack,
+        TunStack.mixed,
+      );
+    },
+  );
+
+  test(
+    'cancelRecovery stops active run and mutex blocks manual restart',
+    () async {
+      final setup = _FakeSetupAction();
+      final gate = Completer<TailscalePingResult>();
+      final recovery = _ScriptedVpnRecoveryNotifier()..holdPing = gate;
+      final container = createContainer(recovery: recovery, setup: setup);
+
+      final running = container
+          .read(vpnRecoveryProvider.notifier)
+          .startSmartRecovery();
+      await Future<void>.delayed(Duration.zero);
+
+      final manualBlocked = await container
+          .read(setupActionProvider.notifier)
+          .restartVpnRounds(rounds: 1);
+      expect(manualBlocked, isFalse);
+
+      container.read(vpnRecoveryProvider.notifier).cancelRecovery();
+      gate.complete(_derpPing);
+
+      expect(await running, isFalse);
+      expect(
+        container.read(vpnRecoveryProvider).phase,
+        VpnRecoveryPhase.cancelled,
+      );
+      expect(setup.restartedStacks, isEmpty);
     },
   );
 }

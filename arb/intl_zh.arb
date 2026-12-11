@@ -1256,5 +1256,11 @@
   "vpnRecoveryStateOffline": "离线",
   "vpnRecoveryStateUnknown": "未检测",
   "vpnRecoveryIdentityConflict": "检测到身份冲突（已立即停止）",
-  "vpnRecoveryLogs": "恢复日志"
+  "vpnRecoveryLogs": "恢复日志",
+  "vpnRecoveryStateIpv4Direct": "直连（IPv4）",
+  "vpnRecoveryStateProbeTimeout": "探测超时",
+  "vpnRecoveryStateCoreNotReady": "Core 未就绪",
+  "vpnRecoveryPeerAuto": "自动选择远端节点",
+  "vpnRecoveryCopyLogs": "复制完整日志",
+  "vpnRecoveryLogsCopied": "已复制恢复日志"
 }

@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/banner.dart';
 
 class VpnRecoveryView extends ConsumerStatefulWidget {
   const VpnRecoveryView({super.key});
@@ -29,6 +32,9 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
     final appLocalizations = context.appLocalizations;
     final state = ref.watch(vpnRecoveryProvider);
     final isRunning = ref.watch(isStartProvider);
+    final currentStack = ref.watch(
+      patchClashConfigProvider.select((cfg) => cfg.tun.stack),
+    );
     final isRestarting = ref.watch(
       vpnRestartStateProvider.select((s) => s.isRestarting),
     );
@@ -48,7 +54,9 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
             items: [
               ListItem(
                 title: Text(_linkStateLabel(appLocalizations, state.linkState)),
-                subtitle: Text(_endpointSummary(state)),
+                subtitle: Text(
+                  _endpointSummary(appLocalizations, state, currentStack.name),
+                ),
                 trailing: state.isBusy
                     ? const RepaintBoundary(child: ActivityIndicator(size: 24))
                     : null,
@@ -83,7 +91,7 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
                       ? appLocalizations.vpnRecoveryCancel
                       : appLocalizations.vpnRecoveryStart,
                 ),
-                subtitle: Text(_phaseSummary(state)),
+                subtitle: Text(_phaseSummary(appLocalizations, state)),
                 onTap: state.isBusy
                     ? notifier.cancelRecovery
                     : (canOperate && !state.isInCooldown)
@@ -110,6 +118,10 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
             generateSection(
               title: appLocalizations.vpnRecoveryLogs,
               items: [
+                ListItem(
+                  title: Text(appLocalizations.vpnRecoveryCopyLogs),
+                  onTap: () => _copyLogs(appLocalizations, state.fullLogText),
+                ),
                 for (final entry in state.logs.reversed)
                   ListItem(title: Text(entry)),
               ],
@@ -119,17 +131,32 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
     );
   }
 
+  void _copyLogs(AppLocalizations l, String text) {
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    dialogs.showBanner(l.vpnRecoveryLogsCopied, level: BannerLevel.info);
+  }
+
   String _linkStateLabel(AppLocalizations l, TailscaleLinkState linkState) =>
       switch (linkState) {
-    TailscaleLinkState.directStable => l.vpnRecoveryStateDirectStable,
-    TailscaleLinkState.directCandidate => l.vpnRecoveryStateDirectCandidate,
-    TailscaleLinkState.derp => l.vpnRecoveryStateDerp,
-    TailscaleLinkState.offline => l.vpnRecoveryStateOffline,
-    TailscaleLinkState.unknown => l.vpnRecoveryStateUnknown,
-  };
+        TailscaleLinkState.directStable => l.vpnRecoveryStateDirectStable,
+        TailscaleLinkState.directCandidate => l.vpnRecoveryStateDirectCandidate,
+        TailscaleLinkState.ipv4Direct => l.vpnRecoveryStateIpv4Direct,
+        TailscaleLinkState.derp => l.vpnRecoveryStateDerp,
+        TailscaleLinkState.probeTimeout => l.vpnRecoveryStateProbeTimeout,
+        TailscaleLinkState.coreNotReady => l.vpnRecoveryStateCoreNotReady,
+        TailscaleLinkState.offline => l.vpnRecoveryStateOffline,
+        TailscaleLinkState.unknown => l.vpnRecoveryStateUnknown,
+      };
 
-  String _endpointSummary(VpnRecoveryState state) {
-    final parts = <String>[state.targetPeerIp];
+  String _endpointSummary(
+    AppLocalizations l,
+    VpnRecoveryState state,
+    String stackName,
+  ) {
+    final peerLabel = state.targetPeerIp.isEmpty
+        ? l.vpnRecoveryPeerAuto
+        : state.targetPeerIp;
+    final parts = <String>[peerLabel, stackName];
     if (state.endpoint.isNotEmpty) {
       parts.add(state.endpoint);
     } else if (state.derpRegionCode.isNotEmpty) {
@@ -141,20 +168,29 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
     return parts.join(' · ');
   }
 
-  String _phaseSummary(VpnRecoveryState state) => switch (state.phase) {
-    VpnRecoveryPhase.idle => state.targetPeerIp,
-    VpnRecoveryPhase.probing => 'Probing ${state.targetPeerIp}...',
-    VpnRecoveryPhase.waitingHolePunch => 'Waiting for auto hole punch (30s)...',
-    VpnRecoveryPhase.confirmingStability =>
-      'Confirming stability (${state.consecutiveDirectHits}/3 + 10s)...',
-    VpnRecoveryPhase.restartingVpn =>
-      'Restarting VPN (${state.restartRound}/${state.maxRestartRounds})...',
-    VpnRecoveryPhase.rotatingStack => 'Trying fallback TUN stack...',
-    VpnRecoveryPhase.directConfirmed => 'IPv6 Direct confirmed',
-    VpnRecoveryPhase.identityConflict => 'Halted: identity conflict',
-    VpnRecoveryPhase.cancelled => 'Cancelled',
-    VpnRecoveryPhase.failedCooldown => 'Stopped (cooldown)',
-  };
+  String _phaseSummary(AppLocalizations l, VpnRecoveryState state) =>
+      switch (state.phase) {
+        VpnRecoveryPhase.idle =>
+          state.stopReason ??
+              (state.targetPeerIp.isEmpty
+                  ? l.vpnRecoveryPeerAuto
+                  : state.targetPeerIp),
+        VpnRecoveryPhase.probing => 'Probing...',
+        VpnRecoveryPhase.waitingCoreReady => 'Waiting for VPN/Core ready...',
+        VpnRecoveryPhase.waitingHolePunch => 'Waiting for hole punch...',
+        VpnRecoveryPhase.confirmingStability =>
+          'Confirming stability (${state.consecutiveDirectHits}/3 + 30s)...',
+        VpnRecoveryPhase.restartingVpn =>
+          'Restarting VPN (${state.restartRound}/${state.maxRestartRounds})...',
+        VpnRecoveryPhase.rotatingStack => 'Trying fallback TUN stack...',
+        VpnRecoveryPhase.directConfirmed =>
+          state.stopReason ?? 'IPv6 Direct confirmed',
+        VpnRecoveryPhase.identityConflict =>
+          state.stopReason ?? 'Halted: identity conflict',
+        VpnRecoveryPhase.cancelled => 'Cancelled',
+        VpnRecoveryPhase.failedCooldown =>
+          state.stopReason ?? 'Stopped (60s cooldown)',
+      };
 }
 
 class _PeerSelectorItem extends StatelessWidget {
@@ -174,17 +210,19 @@ class _PeerSelectorItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final options = <String>{
-      defaultTailscaleDirectPeerIp,
       if (targetPeerIp.isNotEmpty) targetPeerIp,
       ...peers,
     }.toList(growable: false);
+    final subtitle = targetPeerIp.isEmpty
+        ? appLocalizations.vpnRecoveryPeerAuto
+        : targetPeerIp;
 
     if (options.length > 1 && enabled) {
       return ListItem<String>.options(
         title: Text(appLocalizations.vpnRecoveryTargetPeer),
-        subtitle: Text(targetPeerIp),
+        subtitle: Text(subtitle),
         options: options,
-        value: targetPeerIp,
+        value: targetPeerIp.isNotEmpty ? targetPeerIp : options.first,
         textBuilder: (ip) => ip,
         onChanged: onSelected,
       );
@@ -192,7 +230,7 @@ class _PeerSelectorItem extends StatelessWidget {
 
     return ListItem.input(
       title: Text(appLocalizations.vpnRecoveryTargetPeer),
-      subtitle: Text(targetPeerIp),
+      subtitle: Text(subtitle),
       dialogTitle: appLocalizations.vpnRecoveryTargetPeer,
       value: targetPeerIp,
       onChanged: (value) {
