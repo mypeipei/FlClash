@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _savedPeerPrefKey = 'tailscale_direct_last_peer_ip';
 const _savedStackPrefKey = 'tailscale_direct_last_success_stack';
+const _savedAutoRecoverPrefKey = 'tailscale_direct_auto_recover_on_start';
 const _maxRecoveryLogEntries = 100;
 
 enum TailscaleLinkState {
@@ -90,6 +91,7 @@ class VpnRecoveryState {
   final int consecutiveDirectHits;
   final int restartRound;
   final int maxRestartRounds;
+  final bool autoRecoverOnVpnStart;
   final bool allowStackRotation;
   final TunStack? lastSuccessfulStack;
   final String? stopReason;
@@ -112,6 +114,7 @@ class VpnRecoveryState {
     this.consecutiveDirectHits = 0,
     this.restartRound = 0,
     this.maxRestartRounds = 2,
+    this.autoRecoverOnVpnStart = true,
     this.allowStackRotation = false,
     this.lastSuccessfulStack,
     this.stopReason,
@@ -153,6 +156,7 @@ class VpnRecoveryState {
     int? consecutiveDirectHits,
     int? restartRound,
     int? maxRestartRounds,
+    bool? autoRecoverOnVpnStart,
     bool? allowStackRotation,
     TunStack? lastSuccessfulStack,
     String? stopReason,
@@ -179,6 +183,8 @@ class VpnRecoveryState {
           consecutiveDirectHits ?? this.consecutiveDirectHits,
       restartRound: restartRound ?? this.restartRound,
       maxRestartRounds: maxRestartRounds ?? this.maxRestartRounds,
+      autoRecoverOnVpnStart:
+          autoRecoverOnVpnStart ?? this.autoRecoverOnVpnStart,
       allowStackRotation: allowStackRotation ?? this.allowStackRotation,
       lastSuccessfulStack: lastSuccessfulStack ?? this.lastSuccessfulStack,
       stopReason: clearStopReason ? null : (stopReason ?? this.stopReason),
@@ -223,6 +229,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       final prefs = await SharedPreferences.getInstance();
       final savedPeer = prefs.getString(_savedPeerPrefKey)?.trim();
       final savedStackName = prefs.getString(_savedStackPrefKey)?.trim();
+      final savedAutoRecover = prefs.getBool(_savedAutoRecoverPrefKey);
       TunStack? savedStack;
       if (savedStackName != null && savedStackName.isNotEmpty) {
         for (final stack in TunStack.values) {
@@ -238,6 +245,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
               ? savedPeer
               : state.targetPeerIp,
           lastSuccessfulStack: savedStack,
+          autoRecoverOnVpnStart: savedAutoRecover ?? true,
         );
       }
     } catch (_) {}
@@ -276,6 +284,15 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     }
     state = state.copyWith(allowStackRotation: enabled);
     _recordLog('Allow stack rotation set to $enabled');
+  }
+
+  Future<void> setAutoRecoverOnVpnStart(bool enabled) async {
+    state = state.copyWith(autoRecoverOnVpnStart: enabled);
+    _recordLog('Auto-recover on VPN start set to $enabled');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_savedAutoRecoverPrefKey, enabled);
+    } catch (_) {}
   }
 
   void cancelRecovery() {
@@ -889,6 +906,106 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     ];
   }
 
+  Future<bool> onVpnStarted() async {
+    await loadSavedPeer();
+    if (_busy || ref.read(setupActionProvider.notifier).isVpnRestartInFlight) {
+      return false;
+    }
+    if (!ref.read(isStartProvider)) {
+      return false;
+    }
+    _busy = true;
+    final opId = ++_operationId;
+    state = state.copyWith(
+      phase: VpnRecoveryPhase.waitingCoreReady,
+      restartRound: 0,
+      maxRestartRounds: _config.maxSameStackRestarts,
+      consecutiveDirectHits: 0,
+      identityConflict: false,
+      clearIdentityConflictReason: true,
+      clearStopReason: true,
+    );
+    _recordLog(
+      'VPN started: auto-check triggered (stack=${_currentStack.name}, '
+      'autoRecover=${state.autoRecoverOnVpnStart})',
+    );
+    try {
+      if (!await _waitForCoreReady(opId)) {
+        if (!_isCancelled(opId) && !state.identityConflict) {
+          state = state.copyWith(
+            phase: VpnRecoveryPhase.idle,
+            stopReason: 'Core not ready on VPN start',
+          );
+        }
+        return false;
+      }
+      if (_isCancelled(opId) || state.identityConflict) {
+        return false;
+      }
+
+      final initial = await _probeSingleSample(opId);
+      if (_isCancelled(opId) || state.identityConflict) {
+        return false;
+      }
+      if (initial == TailscaleLinkState.directCandidate) {
+        final confirmed = await _confirmStableDirect(
+          opId,
+          reason: 'VPN start detected stable IPv6 Direct',
+        );
+        if (confirmed || _isCancelled(opId) || state.identityConflict) {
+          return confirmed;
+        }
+      }
+
+      if (!state.autoRecoverOnVpnStart) {
+        const reason = 'auto-recovery disabled (detect only)';
+        _recordLog(
+          'Auto-check finished without recovery '
+          '(state=${state.linkState.name}, $reason)',
+        );
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: reason,
+        );
+        return false;
+      }
+
+      if (state.isInCooldown) {
+        _recordLog(
+          'Auto-recovery skipped: in 60s cooldown',
+          level: LogLevel.warning,
+        );
+        state = state.copyWith(phase: VpnRecoveryPhase.idle);
+        return false;
+      }
+
+      if (state.linkState == TailscaleLinkState.coreNotReady ||
+          state.linkState == TailscaleLinkState.offline) {
+        final reason = 'auto-check stopped (${state.linkState.name})';
+        _recordLog(reason, level: LogLevel.warning);
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: reason,
+        );
+        return false;
+      }
+
+      return _runRecoveryStages(opId);
+    } catch (error) {
+      final message = compactError(error);
+      _recordLog('Auto-check failed: $message', level: LogLevel.error);
+      if (ref.mounted && !state.identityConflict) {
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: 'error: $message',
+        );
+      }
+      return false;
+    } finally {
+      _busy = false;
+    }
+  }
+
   Future<bool> startSmartRecovery() async {
     await loadSavedPeer();
     if (_busy || ref.read(setupActionProvider.notifier).isVpnRestartInFlight) {
@@ -932,76 +1049,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     );
 
     try {
-      if (await _waitForHolePunch(
-        opId,
-        duration: _config.holePunchWait,
-        stageLabel: 'Initial auto hole punch',
-      )) {
-        return true;
-      }
-      if (_isCancelled(opId) || state.identityConflict) {
-        return false;
-      }
-
-      for (var round = 1; round <= _config.maxSameStackRestarts; round++) {
-        state = state.copyWith(
-          phase: VpnRecoveryPhase.restartingVpn,
-          restartRound: round,
-        );
-        final label =
-            'Same-stack restart $round/${_config.maxSameStackRestarts}';
-        _recordLog('$label (stack=${_currentStack.name})');
-        if (await _restartAndWait(opId, stageLabel: label)) {
-          return true;
-        }
-        if (_isCancelled(opId) || state.identityConflict) {
-          return false;
-        }
-      }
-
-      if (state.allowStackRotation) {
-        final initialStack = _currentStack;
-        final candidates = _buildStackCandidates(initialStack);
-        var rotated = false;
-        for (final stack in candidates) {
-          state = state.copyWith(phase: VpnRecoveryPhase.rotatingStack);
-          final label = 'Stack rotation (${stack.name})';
-          _recordLog('Switching TUN stack to ${stack.name} for bounded retry');
-          ref
-              .read(patchClashConfigProvider.notifier)
-              .update((cfg) => cfg.copyWith.tun(stack: stack));
-          rotated = true;
-          if (!await _delay(_config.stackSyncDelay, opId)) {
-            await _restoreInitialStack(initialStack);
-            return false;
-          }
-          if (await _restartAndWait(opId, stageLabel: label)) {
-            return true;
-          }
-          if (_isCancelled(opId) || state.identityConflict) {
-            await _restoreInitialStack(initialStack);
-            return false;
-          }
-        }
-        if (rotated) {
-          await _restoreInitialStack(initialStack);
-        }
-      }
-
-      if (!_isCancelled(opId) && !state.identityConflict) {
-        final until = DateTime.now().add(_config.cooldownDuration);
-        const reason = 'exhausted bounded retries; entering 60s cooldown';
-        state = state.copyWith(
-          phase: VpnRecoveryPhase.failedCooldown,
-          stopReason: reason,
-          cooldownUntil: until,
-        );
-        _recordLog(
-          'Smart recovery stopped ($reason, stack=${_currentStack.name})',
-          level: LogLevel.warning,
-        );
-      }
-      return false;
+      return await _runRecoveryStages(opId);
     } catch (error) {
       final message = compactError(error);
       _recordLog('Smart recovery failed: $message', level: LogLevel.error);
@@ -1016,6 +1064,78 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     } finally {
       _busy = false;
     }
+  }
+
+  Future<bool> _runRecoveryStages(int opId) async {
+    if (await _waitForHolePunch(
+      opId,
+      duration: _config.holePunchWait,
+      stageLabel: 'Initial auto hole punch',
+    )) {
+      return true;
+    }
+    if (_isCancelled(opId) || state.identityConflict) {
+      return false;
+    }
+
+    for (var round = 1; round <= _config.maxSameStackRestarts; round++) {
+      state = state.copyWith(
+        phase: VpnRecoveryPhase.restartingVpn,
+        restartRound: round,
+      );
+      final label = 'Same-stack restart $round/${_config.maxSameStackRestarts}';
+      _recordLog('$label (stack=${_currentStack.name})');
+      if (await _restartAndWait(opId, stageLabel: label)) {
+        return true;
+      }
+      if (_isCancelled(opId) || state.identityConflict) {
+        return false;
+      }
+    }
+
+    if (state.allowStackRotation) {
+      final initialStack = _currentStack;
+      final candidates = _buildStackCandidates(initialStack);
+      var rotated = false;
+      for (final stack in candidates) {
+        state = state.copyWith(phase: VpnRecoveryPhase.rotatingStack);
+        final label = 'Stack rotation (${stack.name})';
+        _recordLog('Switching TUN stack to ${stack.name} for bounded retry');
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .update((cfg) => cfg.copyWith.tun(stack: stack));
+        rotated = true;
+        if (!await _delay(_config.stackSyncDelay, opId)) {
+          await _restoreInitialStack(initialStack);
+          return false;
+        }
+        if (await _restartAndWait(opId, stageLabel: label)) {
+          return true;
+        }
+        if (_isCancelled(opId) || state.identityConflict) {
+          await _restoreInitialStack(initialStack);
+          return false;
+        }
+      }
+      if (rotated) {
+        await _restoreInitialStack(initialStack);
+      }
+    }
+
+    if (!_isCancelled(opId) && !state.identityConflict) {
+      final until = DateTime.now().add(_config.cooldownDuration);
+      const reason = 'exhausted bounded retries; entering 60s cooldown';
+      state = state.copyWith(
+        phase: VpnRecoveryPhase.failedCooldown,
+        stopReason: reason,
+        cooldownUntil: until,
+      );
+      _recordLog(
+        'Smart recovery stopped ($reason, stack=${_currentStack.name})',
+        level: LogLevel.warning,
+      );
+    }
+    return false;
   }
 
   Future<void> _restoreInitialStack(TunStack initialStack) async {

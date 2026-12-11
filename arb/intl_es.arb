@@ -1262,5 +1262,7 @@
   "vpnRecoveryStateCoreNotReady": "Núcleo no listo",
   "vpnRecoveryPeerAuto": "Selección automática de nodo remoto",
   "vpnRecoveryCopyLogs": "Copiar registros completos",
-  "vpnRecoveryLogsCopied": "Registros de recuperación copiados"
+  "vpnRecoveryLogsCopied": "Registros de recuperación copiados",
+  "vpnRecoveryAutoOnVpnStart": "Comprobar y recuperar IPv6 P2P al iniciar VPN",
+  "vpnRecoveryAutoOnVpnStartDesc": "Si está desactivado, solo comprueba el estado al iniciar VPN sin recuperación automática."
 }

@@ -372,4 +372,92 @@ void main() {
       expect(setup.restartedStacks, isEmpty);
     },
   );
+
+  group('onVpnStarted auto-check and auto-recovery', () {
+    test('stable IPv6 Direct on VPN start triggers 0 restarts', () async {
+      final setup = _FakeSetupAction();
+      final recovery = _ScriptedVpnRecoveryNotifier(
+        fallbackPing: _ipv6DirectPing,
+      );
+      final container = createContainer(recovery: recovery, setup: setup);
+
+      final ok = await container
+          .read(vpnRecoveryProvider.notifier)
+          .onVpnStarted();
+
+      expect(ok, isTrue);
+      expect(setup.restartedStacks, isEmpty);
+      final state = container.read(vpnRecoveryProvider);
+      expect(state.linkState, TailscaleLinkState.directStable);
+      expect(state.phase, VpnRecoveryPhase.directConfirmed);
+    });
+
+    test('DERP on VPN start auto-recovers when setting is enabled', () async {
+      final setup = _FakeSetupAction();
+      final recovery = _ScriptedVpnRecoveryNotifier(fallbackPing: _derpPing);
+      final container = createContainer(recovery: recovery, setup: setup);
+
+      final ok = await container
+          .read(vpnRecoveryProvider.notifier)
+          .onVpnStarted();
+
+      expect(ok, isFalse);
+      expect(setup.restartedStacks, [TunStack.mixed, TunStack.mixed]);
+      expect(
+        container.read(vpnRecoveryProvider).phase,
+        VpnRecoveryPhase.failedCooldown,
+      );
+    });
+
+    test('DERP on VPN start only detects when auto-recover is off', () async {
+      final setup = _FakeSetupAction();
+      final recovery = _ScriptedVpnRecoveryNotifier(fallbackPing: _derpPing);
+      final container = createContainer(recovery: recovery, setup: setup);
+      await container
+          .read(vpnRecoveryProvider.notifier)
+          .setAutoRecoverOnVpnStart(false);
+
+      final ok = await container
+          .read(vpnRecoveryProvider.notifier)
+          .onVpnStarted();
+
+      expect(ok, isFalse);
+      expect(setup.restartedStacks, isEmpty);
+      final state = container.read(vpnRecoveryProvider);
+      expect(state.linkState, TailscaleLinkState.derp);
+      expect(state.phase, VpnRecoveryPhase.idle);
+    });
+
+    test('Offline peer on VPN start stops without restarting VPN', () async {
+      final setup = _FakeSetupAction();
+      final recovery = _ScriptedVpnRecoveryNotifier(
+        fallbackStatus: const TailscaleStatusResult(
+          available: true,
+          proxyName: 'ts-main',
+          started: true,
+          backendState: 'Running',
+          selfIps: [_selfIp],
+          peers: [
+            TailscalePeerSnapshot(
+              hostName: 'home-nas',
+              tailscaleIps: [_remotePeerIp],
+              online: false,
+            ),
+          ],
+        ),
+      );
+      final container = createContainer(recovery: recovery, setup: setup);
+
+      final ok = await container
+          .read(vpnRecoveryProvider.notifier)
+          .onVpnStarted();
+
+      expect(ok, isFalse);
+      expect(setup.restartedStacks, isEmpty);
+      expect(
+        container.read(vpnRecoveryProvider).linkState,
+        TailscaleLinkState.offline,
+      );
+    });
+  });
 }

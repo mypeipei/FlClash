@@ -360,6 +360,10 @@ class _MobileDashboard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: gap,
                   children: [
+                    if (platform == SupportPlatform.Android)
+                      const _OnScreen(
+                        child: RepaintBoundary(child: TailscaleStatusCard()),
+                      ),
                     for (final widget in widgets)
                       _OnScreen(
                         child: RepaintBoundary(

@@ -10,3 +10,4 @@ export 'proxy_groups.dart';
 export 'service_status.dart';
 export 'traffic.dart';
 export 'live_status.dart';
+export 'tailscale_status.dart';

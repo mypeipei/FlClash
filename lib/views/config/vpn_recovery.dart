@@ -105,6 +105,13 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
           generateSection(
             items: [
               ListItem.toggle(
+                title: Text(appLocalizations.vpnRecoveryAutoOnVpnStart),
+                subtitle: Text(appLocalizations.vpnRecoveryAutoOnVpnStartDesc),
+                value: state.autoRecoverOnVpnStart,
+                onChanged: (value) =>
+                    unawaited(notifier.setAutoRecoverOnVpnStart(value)),
+              ),
+              ListItem.toggle(
                 title: Text(appLocalizations.vpnRecoveryAllowStackRotation),
                 subtitle: Text(
                   appLocalizations.vpnRecoveryAllowStackRotationDesc,

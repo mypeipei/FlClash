@@ -1458,5 +1458,7 @@
   "vpnRecoveryStateCoreNotReady": "Core Not Ready",
   "vpnRecoveryPeerAuto": "Auto-select remote peer",
   "vpnRecoveryCopyLogs": "Copy Full Logs",
-  "vpnRecoveryLogsCopied": "Recovery logs copied"
+  "vpnRecoveryLogsCopied": "Recovery logs copied",
+  "vpnRecoveryAutoOnVpnStart": "Auto-check & recover IPv6 P2P on VPN start",
+  "vpnRecoveryAutoOnVpnStartDesc": "When off, only checks status on VPN start without auto-recovery."
 }

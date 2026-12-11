@@ -1262,5 +1262,7 @@
   "vpnRecoveryStateCoreNotReady": "Noyau non prêt",
   "vpnRecoveryPeerAuto": "Sélection auto du nœud distant",
   "vpnRecoveryCopyLogs": "Copier les journaux complets",
-  "vpnRecoveryLogsCopied": "Journaux de récupération copiés"
+  "vpnRecoveryLogsCopied": "Journaux de récupération copiés",
+  "vpnRecoveryAutoOnVpnStart": "Vérifier et récupérer IPv6 P2P au démarrage VPN",
+  "vpnRecoveryAutoOnVpnStartDesc": "Désactivé : vérifie uniquement l’état au démarrage du VPN sans récupération auto."
 }

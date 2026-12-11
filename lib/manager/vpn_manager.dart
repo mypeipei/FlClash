@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
@@ -34,6 +35,11 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
         }
       },
     );
+    ref.listenManual(runningVpnOptionsProvider, (prev, next) {
+      if (prev == null && next != null && ref.read(isStartProvider)) {
+        unawaited(ref.read(vpnRecoveryProvider.notifier).onVpnStarted());
+      }
+    });
   }
 
   void _showRestartTip() {

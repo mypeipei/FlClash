@@ -101,6 +101,7 @@ jobs:
             test/core/protocol_contract_test.dart \
             test/providers/setup_action_test.dart \
             test/providers/vpn_recovery_test.dart \
+            test/views/dashboard/tailscale_status_card_test.dart \
             test/manager/vpn_manager_test.dart \
             test/l10n \
             test/lint/

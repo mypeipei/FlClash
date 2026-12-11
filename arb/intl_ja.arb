@@ -1262,5 +1262,7 @@
   "vpnRecoveryStateCoreNotReady": "Core 未準備",
   "vpnRecoveryPeerAuto": "リモートピアを自動選択",
   "vpnRecoveryCopyLogs": "ログをすべてコピー",
-  "vpnRecoveryLogsCopied": "復旧ログをコピーしました"
+  "vpnRecoveryLogsCopied": "復旧ログをコピーしました",
+  "vpnRecoveryAutoOnVpnStart": "VPN 起動時に IPv6 P2P を自動確認・復旧",
+  "vpnRecoveryAutoOnVpnStartDesc": "オフの場合、VPN 起動時に状態確認のみ行い自動復旧しません。"
 }

@@ -1262,5 +1262,7 @@
   "vpnRecoveryStateCoreNotReady": "Core 未就绪",
   "vpnRecoveryPeerAuto": "自动选择远端节点",
   "vpnRecoveryCopyLogs": "复制完整日志",
-  "vpnRecoveryLogsCopied": "已复制恢复日志"
+  "vpnRecoveryLogsCopied": "已复制恢复日志",
+  "vpnRecoveryAutoOnVpnStart": "VPN 启动后自动检测并恢复 IPv6 P2P",
+  "vpnRecoveryAutoOnVpnStartDesc": "关闭时仅在 VPN 启动后检测链路状态，不自动触发恢复。"
 }

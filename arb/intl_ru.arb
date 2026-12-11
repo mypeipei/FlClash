@@ -1262,5 +1262,7 @@
   "vpnRecoveryStateCoreNotReady": "Ядро не готово",
   "vpnRecoveryPeerAuto": "Автовыбор удалённого узла",
   "vpnRecoveryCopyLogs": "Скопировать весь журнал",
-  "vpnRecoveryLogsCopied": "Журнал восстановления скопирован"
+  "vpnRecoveryLogsCopied": "Журнал восстановления скопирован",
+  "vpnRecoveryAutoOnVpnStart": "Автопроверка и восстановление IPv6 P2P при запуске VPN",
+  "vpnRecoveryAutoOnVpnStartDesc": "При выключении выполняется только проверка состояния без автовосстановления."
 }
