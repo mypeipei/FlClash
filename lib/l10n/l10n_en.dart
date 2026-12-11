@@ -4308,4 +4308,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnNotRunning => 'VPN is not running';
+
+  @override
+  String get vpnRecoveryPanel => 'IPv6 Direct Recovery';
+
+  @override
+  String get vpnRecoveryStatus => 'Link Status';
+
+  @override
+  String get vpnRecoveryTargetPeer => 'Target Tailscale Peer';
+
+  @override
+  String get vpnRecoveryCheckNow => 'Check Status Now';
+
+  @override
+  String get vpnRecoveryStart => 'Start Smart Recovery';
+
+  @override
+  String get vpnRecoveryCancel => 'Cancel Recovery';
+
+  @override
+  String get vpnRecoveryAllowStackRotation => 'Allow Stack Rotation (Advanced)';
+
+  @override
+  String get vpnRecoveryAllowStackRotationDesc =>
+      'Try System, MIPS, and Mixed if 2 same-stack restarts fail; restores original stack on failure.';
+
+  @override
+  String get vpnRecoveryStateDirectStable => 'Direct (Stable IPv6)';
+
+  @override
+  String get vpnRecoveryStateDirectCandidate => 'Direct (Confirming)';
+
+  @override
+  String get vpnRecoveryStateDerp => 'DERP Relay';
+
+  @override
+  String get vpnRecoveryStateOffline => 'Offline';
+
+  @override
+  String get vpnRecoveryStateUnknown => 'Not Checked';
+
+  @override
+  String get vpnRecoveryIdentityConflict => 'Identity Conflict Detected';
+
+  @override
+  String get vpnRecoveryLogs => 'Recovery Logs';
 }

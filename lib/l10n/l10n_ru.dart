@@ -4305,4 +4305,51 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnNotRunning => 'VPN не запущен';
+
+  @override
+  String get vpnRecoveryPanel => 'Восстановление IPv6 Direct';
+
+  @override
+  String get vpnRecoveryStatus => 'Состояние канала';
+
+  @override
+  String get vpnRecoveryTargetPeer => 'Целевой узел Tailscale';
+
+  @override
+  String get vpnRecoveryCheckNow => 'Проверить состояние';
+
+  @override
+  String get vpnRecoveryStart => 'Запустить умное восстановление';
+
+  @override
+  String get vpnRecoveryCancel => 'Отменить восстановление';
+
+  @override
+  String get vpnRecoveryAllowStackRotation =>
+      'Разрешить смену стека (Расширенно)';
+
+  @override
+  String get vpnRecoveryAllowStackRotationDesc =>
+      'Пробует System, MIPS и Mixed после 2 неудачных перезапусков; при неудаче возвращает исходный стек.';
+
+  @override
+  String get vpnRecoveryStateDirectStable => 'Direct (стабильный IPv6)';
+
+  @override
+  String get vpnRecoveryStateDirectCandidate => 'Direct (проверка)';
+
+  @override
+  String get vpnRecoveryStateDerp => 'Реле DERP';
+
+  @override
+  String get vpnRecoveryStateOffline => 'Не в сети';
+
+  @override
+  String get vpnRecoveryStateUnknown => 'Не проверено';
+
+  @override
+  String get vpnRecoveryIdentityConflict => 'Обнаружен конфликт идентификации';
+
+  @override
+  String get vpnRecoveryLogs => 'Журнал восстановления';
 }

@@ -119,10 +119,8 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
     );
   }
 
-  String _linkStateLabel(
-    AppLocalizations l,
-    TailscaleLinkState linkState,
-  ) => switch (linkState) {
+  String _linkStateLabel(AppLocalizations l, TailscaleLinkState linkState) =>
+      switch (linkState) {
     TailscaleLinkState.directStable => l.vpnRecoveryStateDirectStable,
     TailscaleLinkState.directCandidate => l.vpnRecoveryStateDirectCandidate,
     TailscaleLinkState.derp => l.vpnRecoveryStateDerp,

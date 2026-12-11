@@ -11,7 +11,7 @@ import (
 )
 
 type fakeTailscaleInspectorAdapter struct {
-	constant.ProxyAdapter
+	outbound.ProxyAdapter
 	stateDir string
 	status   outbound.TailscaleStatusSnapshot
 	ping     outbound.TailscalePingSnapshot

@@ -183,9 +183,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
 
   @override
   VpnRecoveryState build() {
-    return VpnRecoveryState(
-      maxRestartRounds: _config.maxSameStackRestarts,
-    );
+    return VpnRecoveryState(maxRestartRounds: _config.maxSameStackRestarts);
   }
 
   Future<void> loadSavedPeer() async {

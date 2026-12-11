@@ -4181,4 +4181,50 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnNotRunning => 'VPN이 실행 중이 아닙니다';
+
+  @override
+  String get vpnRecoveryPanel => 'IPv6 Direct 스마트 복구';
+
+  @override
+  String get vpnRecoveryStatus => '연결 상태';
+
+  @override
+  String get vpnRecoveryTargetPeer => '대상 Tailscale 피어';
+
+  @override
+  String get vpnRecoveryCheckNow => '지금 상태 확인';
+
+  @override
+  String get vpnRecoveryStart => '스마트 복구 시작';
+
+  @override
+  String get vpnRecoveryCancel => '복구 취소';
+
+  @override
+  String get vpnRecoveryAllowStackRotation => '스택 순환 허용 (고급)';
+
+  @override
+  String get vpnRecoveryAllowStackRotationDesc =>
+      '동일 스택 2회 재시작 실패 시 System, MIPS, Mixed 순으로 시도하며 실패 시 원래 스택으로 복원합니다.';
+
+  @override
+  String get vpnRecoveryStateDirectStable => 'Direct (안정적 IPv6)';
+
+  @override
+  String get vpnRecoveryStateDirectCandidate => 'Direct (안정성 확인 중)';
+
+  @override
+  String get vpnRecoveryStateDerp => 'DERP 릴레이';
+
+  @override
+  String get vpnRecoveryStateOffline => '오프라인';
+
+  @override
+  String get vpnRecoveryStateUnknown => '미확인';
+
+  @override
+  String get vpnRecoveryIdentityConflict => 'ID 충돌이 감지되었습니다';
+
+  @override
+  String get vpnRecoveryLogs => '복구 로그';
 }

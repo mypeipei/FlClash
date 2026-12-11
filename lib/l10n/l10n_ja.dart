@@ -4103,4 +4103,50 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnNotRunning => 'VPN は実行されていません';
+
+  @override
+  String get vpnRecoveryPanel => 'IPv6 Direct スマート復旧';
+
+  @override
+  String get vpnRecoveryStatus => 'リンク状態';
+
+  @override
+  String get vpnRecoveryTargetPeer => '対象 Tailscale ピア';
+
+  @override
+  String get vpnRecoveryCheckNow => '今すぐ状態を確認';
+
+  @override
+  String get vpnRecoveryStart => 'スマート復旧を開始';
+
+  @override
+  String get vpnRecoveryCancel => '復旧をキャンセル';
+
+  @override
+  String get vpnRecoveryAllowStackRotation => 'スタック切替を許可（詳細）';
+
+  @override
+  String get vpnRecoveryAllowStackRotationDesc =>
+      '同一スタックで 2 回再起動しても失敗した場合に System、MIPS、Mixed を順に試し、失敗時は元のスタックに戻します。';
+
+  @override
+  String get vpnRecoveryStateDirectStable => 'Direct（安定 IPv6）';
+
+  @override
+  String get vpnRecoveryStateDirectCandidate => 'Direct（安定確認中）';
+
+  @override
+  String get vpnRecoveryStateDerp => 'DERP リレー';
+
+  @override
+  String get vpnRecoveryStateOffline => 'オフライン';
+
+  @override
+  String get vpnRecoveryStateUnknown => '未確認';
+
+  @override
+  String get vpnRecoveryIdentityConflict => 'ID 競合を検出しました';
+
+  @override
+  String get vpnRecoveryLogs => '復旧ログ';
 }

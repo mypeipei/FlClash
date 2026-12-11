@@ -7565,6 +7565,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'VPN is not running'**
   String get vpnNotRunning;
+
+  /// No description provided for @vpnRecoveryPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 Direct Recovery'**
+  String get vpnRecoveryPanel;
+
+  /// No description provided for @vpnRecoveryStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Status'**
+  String get vpnRecoveryStatus;
+
+  /// No description provided for @vpnRecoveryTargetPeer.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Tailscale Peer'**
+  String get vpnRecoveryTargetPeer;
+
+  /// No description provided for @vpnRecoveryCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Status Now'**
+  String get vpnRecoveryCheckNow;
+
+  /// No description provided for @vpnRecoveryStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Smart Recovery'**
+  String get vpnRecoveryStart;
+
+  /// No description provided for @vpnRecoveryCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Recovery'**
+  String get vpnRecoveryCancel;
+
+  /// No description provided for @vpnRecoveryAllowStackRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Stack Rotation (Advanced)'**
+  String get vpnRecoveryAllowStackRotation;
+
+  /// No description provided for @vpnRecoveryAllowStackRotationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Try System, MIPS, and Mixed if 2 same-stack restarts fail; restores original stack on failure.'**
+  String get vpnRecoveryAllowStackRotationDesc;
+
+  /// No description provided for @vpnRecoveryStateDirectStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct (Stable IPv6)'**
+  String get vpnRecoveryStateDirectStable;
+
+  /// No description provided for @vpnRecoveryStateDirectCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct (Confirming)'**
+  String get vpnRecoveryStateDirectCandidate;
+
+  /// No description provided for @vpnRecoveryStateDerp.
+  ///
+  /// In en, this message translates to:
+  /// **'DERP Relay'**
+  String get vpnRecoveryStateDerp;
+
+  /// No description provided for @vpnRecoveryStateOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get vpnRecoveryStateOffline;
+
+  /// No description provided for @vpnRecoveryStateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Checked'**
+  String get vpnRecoveryStateUnknown;
+
+  /// No description provided for @vpnRecoveryIdentityConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity Conflict Detected'**
+  String get vpnRecoveryIdentityConflict;
+
+  /// No description provided for @vpnRecoveryLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery Logs'**
+  String get vpnRecoveryLogs;
 }
 
 class _AppLocalizationsDelegate

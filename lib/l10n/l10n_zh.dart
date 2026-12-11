@@ -4056,4 +4056,50 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnNotRunning => 'VPN 未运行';
+
+  @override
+  String get vpnRecoveryPanel => 'IPv6 Direct 智能恢复';
+
+  @override
+  String get vpnRecoveryStatus => '链路状态';
+
+  @override
+  String get vpnRecoveryTargetPeer => '目标 Tailscale 节点';
+
+  @override
+  String get vpnRecoveryCheckNow => '立即检测状态';
+
+  @override
+  String get vpnRecoveryStart => '启动智能恢复';
+
+  @override
+  String get vpnRecoveryCancel => '取消恢复';
+
+  @override
+  String get vpnRecoveryAllowStackRotation => '允许有限轮换栈模式（高级）';
+
+  @override
+  String get vpnRecoveryAllowStackRotationDesc =>
+      '2 轮同栈重启失败后依次尝试 System、MIPS、Mixed，失败时自动恢复初始栈模式。';
+
+  @override
+  String get vpnRecoveryStateDirectStable => '直连（稳定 IPv6）';
+
+  @override
+  String get vpnRecoveryStateDirectCandidate => '直连（稳定性确认中）';
+
+  @override
+  String get vpnRecoveryStateDerp => 'DERP 中转';
+
+  @override
+  String get vpnRecoveryStateOffline => '离线';
+
+  @override
+  String get vpnRecoveryStateUnknown => '未检测';
+
+  @override
+  String get vpnRecoveryIdentityConflict => '检测到身份冲突（已立即停止）';
+
+  @override
+  String get vpnRecoveryLogs => '恢复日志';
 }

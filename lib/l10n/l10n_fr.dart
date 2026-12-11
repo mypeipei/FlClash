@@ -4358,4 +4358,51 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get vpnNotRunning => 'Le VPN n’est pas en cours d’exécution';
+
+  @override
+  String get vpnRecoveryPanel => 'Récupération IPv6 Direct';
+
+  @override
+  String get vpnRecoveryStatus => 'État de la liaison';
+
+  @override
+  String get vpnRecoveryTargetPeer => 'Nœud Tailscale cible';
+
+  @override
+  String get vpnRecoveryCheckNow => 'Vérifier l’état maintenant';
+
+  @override
+  String get vpnRecoveryStart => 'Lancer la récupération intelligente';
+
+  @override
+  String get vpnRecoveryCancel => 'Annuler la récupération';
+
+  @override
+  String get vpnRecoveryAllowStackRotation =>
+      'Autoriser la rotation de pile (Avancé)';
+
+  @override
+  String get vpnRecoveryAllowStackRotationDesc =>
+      'Essaie System, MIPS puis Mixed après 2 redémarrages échoués ; restaure la pile initiale en cas d’échec.';
+
+  @override
+  String get vpnRecoveryStateDirectStable => 'Direct (IPv6 stable)';
+
+  @override
+  String get vpnRecoveryStateDirectCandidate => 'Direct (Confirmation)';
+
+  @override
+  String get vpnRecoveryStateDerp => 'Relais DERP';
+
+  @override
+  String get vpnRecoveryStateOffline => 'Hors ligne';
+
+  @override
+  String get vpnRecoveryStateUnknown => 'Non vérifié';
+
+  @override
+  String get vpnRecoveryIdentityConflict => 'Conflit d’identité détecté';
+
+  @override
+  String get vpnRecoveryLogs => 'Journaux de récupération';
 }
