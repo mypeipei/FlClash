@@ -51,7 +51,7 @@ type TailscalePingResult struct {
 }
 
 type innerAdapterProvider interface {
-	InnerAdapter() constant.ProxyAdapter
+	InnerAdapter() outbound.ProxyAdapter
 }
 
 type tailscaleInspector interface {
@@ -69,16 +69,16 @@ func unwrapTailscaleInspector(proxy constant.Proxy) (tailscaleInspector, bool) {
 	if proxy == nil || proxy.Type() != constant.Tailscale {
 		return nil, false
 	}
-	adapter := proxy.Adapter()
+	var current any = proxy.Adapter()
 	for {
-		if inspector, ok := adapter.(tailscaleInspector); ok {
+		if inspector, ok := current.(tailscaleInspector); ok {
 			return inspector, true
 		}
-		wrapper, ok := adapter.(innerAdapterProvider)
+		wrapper, ok := current.(innerAdapterProvider)
 		if !ok {
 			return nil, false
 		}
-		adapter = wrapper.InnerAdapter()
+		current = wrapper.InnerAdapter()
 	}
 }
 
