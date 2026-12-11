@@ -137,8 +137,7 @@ class TailscaleStatusCard extends ConsumerWidget {
         VpnRecoveryPhase.restartingVpn =>
           'Restarting VPN (${state.restartRound}/${state.maxRestartRounds})...',
         VpnRecoveryPhase.rotatingStack => 'Trying fallback TUN stack...',
-        VpnRecoveryPhase.directConfirmed =>
-          state.stopReason ?? l.vpnRecoveryStateDirectStable,
+        VpnRecoveryPhase.directConfirmed => state.stopReason,
         VpnRecoveryPhase.identityConflict => state.identityConflictReason,
         VpnRecoveryPhase.cancelled => 'Cancelled',
         VpnRecoveryPhase.failedCooldown =>
