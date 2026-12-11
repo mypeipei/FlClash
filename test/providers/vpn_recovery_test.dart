@@ -138,6 +138,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    container.listen(patchClashConfigProvider, (_, _) {});
     container.read(runTimeProvider.notifier).value = 1000;
     container
         .read(patchClashConfigProvider.notifier)
