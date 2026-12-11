@@ -4227,4 +4227,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogs => '복구 로그';
+
+  @override
+  String get vpnRecoveryStateIpv4Direct => 'Direct (IPv4)';
+
+  @override
+  String get vpnRecoveryStateProbeTimeout => '프로브 시간 초과';
+
+  @override
+  String get vpnRecoveryStateCoreNotReady => 'Core 준비 안 됨';
+
+  @override
+  String get vpnRecoveryPeerAuto => '원격 피어 자동 선택';
+
+  @override
+  String get vpnRecoveryCopyLogs => '전체 로그 복사';
+
+  @override
+  String get vpnRecoveryLogsCopied => '복구 로그가 복사되었습니다';
 }

@@ -7655,6 +7655,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recovery Logs'**
   String get vpnRecoveryLogs;
+
+  /// No description provided for @vpnRecoveryStateIpv4Direct.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct (IPv4)'**
+  String get vpnRecoveryStateIpv4Direct;
+
+  /// No description provided for @vpnRecoveryStateProbeTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Probe Timed Out'**
+  String get vpnRecoveryStateProbeTimeout;
+
+  /// No description provided for @vpnRecoveryStateCoreNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Core Not Ready'**
+  String get vpnRecoveryStateCoreNotReady;
+
+  /// No description provided for @vpnRecoveryPeerAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-select remote peer'**
+  String get vpnRecoveryPeerAuto;
+
+  /// No description provided for @vpnRecoveryCopyLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Full Logs'**
+  String get vpnRecoveryCopyLogs;
+
+  /// No description provided for @vpnRecoveryLogsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery logs copied'**
+  String get vpnRecoveryLogsCopied;
 }
 
 class _AppLocalizationsDelegate

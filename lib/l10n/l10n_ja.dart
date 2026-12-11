@@ -4149,4 +4149,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogs => '復旧ログ';
+
+  @override
+  String get vpnRecoveryStateIpv4Direct => 'Direct（IPv4）';
+
+  @override
+  String get vpnRecoveryStateProbeTimeout => 'プローブタイムアウト';
+
+  @override
+  String get vpnRecoveryStateCoreNotReady => 'Core 未準備';
+
+  @override
+  String get vpnRecoveryPeerAuto => 'リモートピアを自動選択';
+
+  @override
+  String get vpnRecoveryCopyLogs => 'ログをすべてコピー';
+
+  @override
+  String get vpnRecoveryLogsCopied => '復旧ログをコピーしました';
 }

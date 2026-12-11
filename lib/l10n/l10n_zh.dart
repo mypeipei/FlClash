@@ -4102,4 +4102,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogs => '恢复日志';
+
+  @override
+  String get vpnRecoveryStateIpv4Direct => '直连（IPv4）';
+
+  @override
+  String get vpnRecoveryStateProbeTimeout => '探测超时';
+
+  @override
+  String get vpnRecoveryStateCoreNotReady => 'Core 未就绪';
+
+  @override
+  String get vpnRecoveryPeerAuto => '自动选择远端节点';
+
+  @override
+  String get vpnRecoveryCopyLogs => '复制完整日志';
+
+  @override
+  String get vpnRecoveryLogsCopied => '已复制恢复日志';
 }

@@ -4405,4 +4405,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogs => 'Journaux de récupération';
+
+  @override
+  String get vpnRecoveryStateIpv4Direct => 'Direct (IPv4)';
+
+  @override
+  String get vpnRecoveryStateProbeTimeout => 'Délai de sonde dépassé';
+
+  @override
+  String get vpnRecoveryStateCoreNotReady => 'Noyau non prêt';
+
+  @override
+  String get vpnRecoveryPeerAuto => 'Sélection auto du nœud distant';
+
+  @override
+  String get vpnRecoveryCopyLogs => 'Copier les journaux complets';
+
+  @override
+  String get vpnRecoveryLogsCopied => 'Journaux de récupération copiés';
 }

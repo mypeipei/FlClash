@@ -4352,4 +4352,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogs => 'Журнал восстановления';
+
+  @override
+  String get vpnRecoveryStateIpv4Direct => 'Direct (IPv4)';
+
+  @override
+  String get vpnRecoveryStateProbeTimeout => 'Тайм-аут проверки';
+
+  @override
+  String get vpnRecoveryStateCoreNotReady => 'Ядро не готово';
+
+  @override
+  String get vpnRecoveryPeerAuto => 'Автовыбор удалённого узла';
+
+  @override
+  String get vpnRecoveryCopyLogs => 'Скопировать весь журнал';
+
+  @override
+  String get vpnRecoveryLogsCopied => 'Журнал восстановления скопирован';
 }

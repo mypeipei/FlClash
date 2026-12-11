@@ -4354,4 +4354,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogs => 'Recovery Logs';
+
+  @override
+  String get vpnRecoveryStateIpv4Direct => 'Direct (IPv4)';
+
+  @override
+  String get vpnRecoveryStateProbeTimeout => 'Probe Timed Out';
+
+  @override
+  String get vpnRecoveryStateCoreNotReady => 'Core Not Ready';
+
+  @override
+  String get vpnRecoveryPeerAuto => 'Auto-select remote peer';
+
+  @override
+  String get vpnRecoveryCopyLogs => 'Copy Full Logs';
+
+  @override
+  String get vpnRecoveryLogsCopied => 'Recovery logs copied';
 }
