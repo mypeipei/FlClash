@@ -1241,5 +1241,20 @@
   "vpnRestartingRound": "正在重启 VPN（第 {current}/{total} 轮）...",
   "vpnRestartSucceeded": "VPN 重启成功",
   "vpnRestartFailed": "VPN 重启失败",
-  "vpnNotRunning": "VPN 未运行"
+  "vpnNotRunning": "VPN 未运行",
+  "vpnRecoveryPanel": "IPv6 Direct 智能恢复",
+  "vpnRecoveryStatus": "链路状态",
+  "vpnRecoveryTargetPeer": "目标 Tailscale 节点",
+  "vpnRecoveryCheckNow": "立即检测状态",
+  "vpnRecoveryStart": "启动智能恢复",
+  "vpnRecoveryCancel": "取消恢复",
+  "vpnRecoveryAllowStackRotation": "允许有限轮换栈模式（高级）",
+  "vpnRecoveryAllowStackRotationDesc": "2 轮同栈重启失败后依次尝试 System、MIPS、Mixed，失败时自动恢复初始栈模式。",
+  "vpnRecoveryStateDirectStable": "直连（稳定 IPv6）",
+  "vpnRecoveryStateDirectCandidate": "直连（稳定性确认中）",
+  "vpnRecoveryStateDerp": "DERP 中转",
+  "vpnRecoveryStateOffline": "离线",
+  "vpnRecoveryStateUnknown": "未检测",
+  "vpnRecoveryIdentityConflict": "检测到身份冲突（已立即停止）",
+  "vpnRecoveryLogs": "恢复日志"
 }

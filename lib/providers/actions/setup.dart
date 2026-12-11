@@ -107,6 +107,8 @@ class SetupAction extends _$SetupAction {
   var _pendingForceApply = false;
   var _vpnRestartInFlight = false;
 
+  bool get isVpnRestartInFlight => _vpnRestartInFlight;
+
   static const maxVpnRestartRounds = 2;
   static const _defaultVpnRestartStopGap = Duration(milliseconds: 500);
   static const _defaultVpnRestartRoundInterval = Duration(seconds: 2);
@@ -424,9 +426,11 @@ class SetupAction extends _$SetupAction {
     int rounds = 2,
     Duration stopGap = _defaultVpnRestartStopGap,
     Duration roundInterval = _defaultVpnRestartRoundInterval,
+    bool allowDuringRecovery = false,
   }) async {
     RangeError.checkValueInInterval(rounds, 1, maxVpnRestartRounds, 'rounds');
-    if (_vpnRestartInFlight) {
+    if (_vpnRestartInFlight ||
+        (!allowDuringRecovery && ref.read(vpnRecoveryProvider).isBusy)) {
       commonPrint.log(
         '[VPN Restart] Ignored concurrent request (rounds=$rounds)',
         logLevel: LogLevel.warning,

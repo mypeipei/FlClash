@@ -11,8 +11,10 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/tun.dart';
+import 'package:fl_clash/views/config/vpn_recovery.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -517,6 +519,9 @@ class VpnRestartItem extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final isRunning = ref.watch(isStartProvider);
     final restartState = ref.watch(vpnRestartStateProvider);
+    final isRecoveryBusy = ref.watch(
+      vpnRecoveryProvider.select((state) => state.isBusy),
+    );
     final isRestarting = restartState.isRestarting;
     final isThisActionActive =
         isRestarting && restartState.totalRounds == rounds;
@@ -528,7 +533,7 @@ class VpnRestartItem extends ConsumerWidget {
       restartState: restartState,
       isRunning: isRunning,
     );
-    final canTap = isRunning && !isRestarting;
+    final canTap = isRunning && !isRestarting && !isRecoveryBusy;
     return ListItem(
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle),
@@ -586,14 +591,18 @@ class VpnSections extends ConsumerWidget {
         generateSection(items: const [VPNItem()]),
         generateSection(
           title: 'VPN',
-          items: const [
-            VpnRestartItem(rounds: 1),
-            VpnRestartItem(rounds: 2),
-            VpnSystemProxyItem(),
-            BypassDomainItem(),
-            AllowBypassItem(),
-            Ipv6Item(),
-            DNSHijackingItem(),
+          items: [
+            ListItem.open(
+              title: Text(appLocalizations.vpnRecoveryPanel),
+              widget: const VpnRecoveryView(),
+            ),
+            const VpnRestartItem(rounds: 1),
+            const VpnRestartItem(rounds: 2),
+            const VpnSystemProxyItem(),
+            const BypassDomainItem(),
+            const AllowBypassItem(),
+            const Ipv6Item(),
+            const DNSHijackingItem(),
           ],
           footer: [
             if (authenticationEnable)

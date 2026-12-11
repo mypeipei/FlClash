@@ -1241,5 +1241,20 @@
   "vpnRestartingRound": "Redémarrage du VPN ({current}/{total})...",
   "vpnRestartSucceeded": "VPN redémarré",
   "vpnRestartFailed": "Échec du redémarrage du VPN",
-  "vpnNotRunning": "Le VPN n’est pas en cours d’exécution"
+  "vpnNotRunning": "Le VPN n’est pas en cours d’exécution",
+  "vpnRecoveryPanel": "Récupération IPv6 Direct",
+  "vpnRecoveryStatus": "État de la liaison",
+  "vpnRecoveryTargetPeer": "Nœud Tailscale cible",
+  "vpnRecoveryCheckNow": "Vérifier l’état maintenant",
+  "vpnRecoveryStart": "Lancer la récupération intelligente",
+  "vpnRecoveryCancel": "Annuler la récupération",
+  "vpnRecoveryAllowStackRotation": "Autoriser la rotation de pile (Avancé)",
+  "vpnRecoveryAllowStackRotationDesc": "Essaie System, MIPS puis Mixed après 2 redémarrages échoués ; restaure la pile initiale en cas d’échec.",
+  "vpnRecoveryStateDirectStable": "Direct (IPv6 stable)",
+  "vpnRecoveryStateDirectCandidate": "Direct (Confirmation)",
+  "vpnRecoveryStateDerp": "Relais DERP",
+  "vpnRecoveryStateOffline": "Hors ligne",
+  "vpnRecoveryStateUnknown": "Non vérifié",
+  "vpnRecoveryIdentityConflict": "Conflit d’identité détecté",
+  "vpnRecoveryLogs": "Journaux de récupération"
 }

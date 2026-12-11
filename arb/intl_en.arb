@@ -1437,5 +1437,20 @@
   },
   "vpnRestartSucceeded": "VPN restarted",
   "vpnRestartFailed": "VPN restart failed",
-  "vpnNotRunning": "VPN is not running"
+  "vpnNotRunning": "VPN is not running",
+  "vpnRecoveryPanel": "IPv6 Direct Recovery",
+  "vpnRecoveryStatus": "Link Status",
+  "vpnRecoveryTargetPeer": "Target Tailscale Peer",
+  "vpnRecoveryCheckNow": "Check Status Now",
+  "vpnRecoveryStart": "Start Smart Recovery",
+  "vpnRecoveryCancel": "Cancel Recovery",
+  "vpnRecoveryAllowStackRotation": "Allow Stack Rotation (Advanced)",
+  "vpnRecoveryAllowStackRotationDesc": "Try System, MIPS, and Mixed if 2 same-stack restarts fail; restores original stack on failure.",
+  "vpnRecoveryStateDirectStable": "Direct (Stable IPv6)",
+  "vpnRecoveryStateDirectCandidate": "Direct (Confirming)",
+  "vpnRecoveryStateDerp": "DERP Relay",
+  "vpnRecoveryStateOffline": "Offline",
+  "vpnRecoveryStateUnknown": "Not Checked",
+  "vpnRecoveryIdentityConflict": "Identity Conflict Detected",
+  "vpnRecoveryLogs": "Recovery Logs"
 }

@@ -81,11 +81,23 @@ jobs:
       - name: Flutter analyze
         run: flutter analyze --no-fatal-infos
 
+      - name: Run Go core wrapper tests
+        working-directory: core
+        env:
+          CGO_ENABLED: 0
+        run: |
+          go test -count=1 .
+          go vet . ./cmd/...
+          tags="$(sed -n 's/^tags: *//p' ../build_config.yaml)"
+          GOOS=android GOARCH=arm64 go vet "-tags=$tags" . ./mobile ./tun ./platform
+
       - name: Run targeted Dart, l10n, and lint tests
         run: |
           yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
           flutter test --reporter expanded \
+            test/core/protocol_contract_test.dart \
             test/providers/setup_action_test.dart \
+            test/providers/vpn_recovery_test.dart \
             test/manager/vpn_manager_test.dart \
             test/l10n \
             test/lint/

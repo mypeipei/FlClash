@@ -1241,5 +1241,20 @@
   "vpnRestartingRound": "VPN 다시 시작 중 ({current}/{total})...",
   "vpnRestartSucceeded": "VPN이 다시 시작되었습니다",
   "vpnRestartFailed": "VPN 다시 시작에 실패했습니다",
-  "vpnNotRunning": "VPN이 실행 중이 아닙니다"
+  "vpnNotRunning": "VPN이 실행 중이 아닙니다",
+  "vpnRecoveryPanel": "IPv6 Direct 스마트 복구",
+  "vpnRecoveryStatus": "연결 상태",
+  "vpnRecoveryTargetPeer": "대상 Tailscale 피어",
+  "vpnRecoveryCheckNow": "지금 상태 확인",
+  "vpnRecoveryStart": "스마트 복구 시작",
+  "vpnRecoveryCancel": "복구 취소",
+  "vpnRecoveryAllowStackRotation": "스택 순환 허용 (고급)",
+  "vpnRecoveryAllowStackRotationDesc": "동일 스택 2회 재시작 실패 시 System, MIPS, Mixed 순으로 시도하며 실패 시 원래 스택으로 복원합니다.",
+  "vpnRecoveryStateDirectStable": "Direct (안정적 IPv6)",
+  "vpnRecoveryStateDirectCandidate": "Direct (안정성 확인 중)",
+  "vpnRecoveryStateDerp": "DERP 릴레이",
+  "vpnRecoveryStateOffline": "오프라인",
+  "vpnRecoveryStateUnknown": "미확인",
+  "vpnRecoveryIdentityConflict": "ID 충돌이 감지되었습니다",
+  "vpnRecoveryLogs": "복구 로그"
 }
