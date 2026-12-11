@@ -237,6 +237,9 @@ var methodHandlers = map[CoreMethod]methodHandler{
 
 	probeOutboundIPMethod: withArguments(handleOutboundIp),
 	probeServicesMethod:   withArguments(handleServiceCheck),
+
+	tailscaleStatusMethod: withFallible(handleTailscaleStatus),
+	tailscalePingMethod:   withFallible(handleTailscalePing),
 }
 
 func watchRouteHandler(call *MethodCall) (any, error) {

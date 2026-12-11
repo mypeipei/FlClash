@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/tailscale.dart';
 
 import 'desktop/model.dart';
 import 'method.dart';
@@ -389,6 +390,34 @@ abstract class CoreHandlerInterface {
         params.timeout,
         budgetFactor: serviceSweepBudgetFactor,
       ),
+    );
+  }
+
+  Future<TailscaleStatusResult> getTailscaleStatus({String? proxyName}) {
+    return _query(
+      CoreMethod.tailscaleStatus,
+      _model(TailscaleStatusResult.fromJson),
+      arguments: {
+        if (proxyName != null && proxyName.isNotEmpty) 'proxyName': proxyName,
+      },
+      timeout: coreGuardFor(5000),
+    );
+  }
+
+  Future<TailscalePingResult> pingTailscalePeer({
+    required String targetIp,
+    String? proxyName,
+    int timeoutMs = 3000,
+  }) {
+    return _query(
+      CoreMethod.tailscalePing,
+      _model(TailscalePingResult.fromJson),
+      arguments: {
+        'targetIp': targetIp,
+        'timeoutMs': timeoutMs,
+        if (proxyName != null && proxyName.isNotEmpty) 'proxyName': proxyName,
+      },
+      timeout: coreGuardFor(timeoutMs),
     );
   }
 
