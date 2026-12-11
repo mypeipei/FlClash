@@ -42,8 +42,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(
-          locale: const Locale('en'),
+        child: const TestApp(
+          locale: Locale('en'),
           child: HostScaffold(
             body: Align(
               alignment: Alignment.topLeft,
@@ -52,7 +52,7 @@ void main() {
                 child: DashboardDensityScope(
                   density: DashboardDensity.mobile,
                   scale: 1,
-                  child: const TailscaleStatusCard(),
+                  child: TailscaleStatusCard(),
                 ),
               ),
             ),

@@ -4245,4 +4245,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => '복구 로그가 복사되었습니다';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart => 'VPN 시작 시 IPv6 P2P 자동 확인 및 복구';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc =>
+      '끄면 VPN 시작 시 상태만 확인하고 자동 복구를 실행하지 않습니다.';
 }

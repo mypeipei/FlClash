@@ -990,7 +990,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         return false;
       }
 
-      return _runRecoveryStages(opId);
+      return await _runRecoveryStages(opId);
     } catch (error) {
       final message = compactError(error);
       _recordLog('Auto-check failed: $message', level: LogLevel.error);

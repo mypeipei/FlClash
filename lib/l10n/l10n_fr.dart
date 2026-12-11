@@ -4423,4 +4423,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => 'Journaux de récupération copiés';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart =>
+      'Vérifier et récupérer IPv6 P2P au démarrage VPN';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc =>
+      'Désactivé : vérifie uniquement l’état au démarrage du VPN sans récupération auto.';
 }

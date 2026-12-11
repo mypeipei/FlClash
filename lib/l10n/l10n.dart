@@ -7691,6 +7691,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recovery logs copied'**
   String get vpnRecoveryLogsCopied;
+
+  /// No description provided for @vpnRecoveryAutoOnVpnStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-check & recover IPv6 P2P on VPN start'**
+  String get vpnRecoveryAutoOnVpnStart;
+
+  /// No description provided for @vpnRecoveryAutoOnVpnStartDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, only checks status on VPN start without auto-recovery.'**
+  String get vpnRecoveryAutoOnVpnStartDesc;
 }
 
 class _AppLocalizationsDelegate

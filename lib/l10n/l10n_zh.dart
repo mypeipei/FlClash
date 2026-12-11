@@ -4120,4 +4120,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => '已复制恢复日志';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart => 'VPN 启动后自动检测并恢复 IPv6 P2P';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc => '关闭时仅在 VPN 启动后检测链路状态，不自动触发恢复。';
 }

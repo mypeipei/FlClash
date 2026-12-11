@@ -4420,4 +4420,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => 'Registros de recuperación copiados';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart =>
+      'Comprobar y recuperar IPv6 P2P al iniciar VPN';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc =>
+      'Si está desactivado, solo comprueba el estado al iniciar VPN sin recuperación automática.';
 }

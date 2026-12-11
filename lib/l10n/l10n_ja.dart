@@ -4167,4 +4167,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => '復旧ログをコピーしました';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart => 'VPN 起動時に IPv6 P2P を自動確認・復旧';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc => 'オフの場合、VPN 起動時に状態確認のみ行い自動復旧しません。';
 }

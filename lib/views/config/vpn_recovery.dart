@@ -11,7 +11,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/banner.dart';
 
 class VpnRecoveryView extends ConsumerStatefulWidget {
   const VpnRecoveryView({super.key});

@@ -4370,4 +4370,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => 'Журнал восстановления скопирован';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart =>
+      'Автопроверка и восстановление IPv6 P2P при запуске VPN';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc =>
+      'При выключении выполняется только проверка состояния без автовосстановления.';
 }

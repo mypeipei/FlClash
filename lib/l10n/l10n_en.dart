@@ -4372,4 +4372,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnRecoveryLogsCopied => 'Recovery logs copied';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStart =>
+      'Auto-check & recover IPv6 P2P on VPN start';
+
+  @override
+  String get vpnRecoveryAutoOnVpnStartDesc =>
+      'When off, only checks status on VPN start without auto-recovery.';
 }
