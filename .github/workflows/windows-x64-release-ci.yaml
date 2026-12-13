@@ -2,6 +2,11 @@ name: windows-x64-release-ci
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/android-vpn-restart-control
+    paths:
+      - .github/workflows/windows-x64-release-ci.yaml
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
