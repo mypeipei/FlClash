@@ -235,9 +235,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       final savedPeer = prefs.getString(_savedPeerPrefKey)?.trim();
       final savedStackName = prefs.getString(_savedStackPrefKey)?.trim();
       final savedAutoRecover = prefs.getBool(_savedAutoRecoverPrefKey);
-      final savedAllowRotation = prefs.getBool(
-        _savedAllowStackRotationPrefKey,
-      );
+      final savedAllowRotation = prefs.getBool(_savedAllowStackRotationPrefKey);
       TunStack? savedStack;
       if (savedStackName != null && savedStackName.isNotEmpty) {
         for (final stack in TunStack.values) {
