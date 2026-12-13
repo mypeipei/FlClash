@@ -1264,5 +1264,11 @@
   "vpnRecoveryCopyLogs": "Copier les journaux complets",
   "vpnRecoveryLogsCopied": "Journaux de récupération copiés",
   "vpnRecoveryAutoOnVpnStart": "Vérifier et récupérer IPv6 P2P au démarrage VPN",
-  "vpnRecoveryAutoOnVpnStartDesc": "Désactivé : vérifie uniquement l’état au démarrage du VPN sans récupération auto."
+  "vpnRecoveryAutoOnVpnStartDesc": "Désactivé : vérifie uniquement l’état au démarrage du VPN sans récupération auto.",
+  "vpnRecoveryAuthRequired": "Connexion Tailscale requise",
+  "vpnRecoveryAuthorizing": "Autorisation de Tailscale...",
+  "vpnRecoveryAuthPrompt": "Ouvrez le lien d'autorisation dans votre navigateur pour vous connecter.",
+  "vpnRecoveryOpenBrowser": "Ouvrir dans le navigateur",
+  "vpnRecoveryCopyAuthLink": "Copier le lien d'autorisation",
+  "vpnRecoveryAuthLinkCopied": "Lien d'autorisation copié"
 }

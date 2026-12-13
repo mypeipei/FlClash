@@ -677,7 +677,7 @@ class NetworkListView extends StatelessWidget {
           isLinux: system.isLinux,
           isWindows: system.isWindows,
         ),
-        if (system.isWindows)
+        if (system.isDesktop)
           generateSection(
             items: [
               ListItem.open(

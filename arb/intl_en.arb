@@ -1460,5 +1460,11 @@
   "vpnRecoveryCopyLogs": "Copy Full Logs",
   "vpnRecoveryLogsCopied": "Recovery logs copied",
   "vpnRecoveryAutoOnVpnStart": "Auto-check & recover IPv6 P2P on VPN start",
-  "vpnRecoveryAutoOnVpnStartDesc": "When off, only checks status on VPN start without auto-recovery."
+  "vpnRecoveryAutoOnVpnStartDesc": "When off, only checks status on VPN start without auto-recovery.",
+  "vpnRecoveryAuthRequired": "Tailscale login required",
+  "vpnRecoveryAuthorizing": "Authorizing Tailscale...",
+  "vpnRecoveryAuthPrompt": "Open the authorization link in your browser to sign in.",
+  "vpnRecoveryOpenBrowser": "Open in browser",
+  "vpnRecoveryCopyAuthLink": "Copy auth link",
+  "vpnRecoveryAuthLinkCopied": "Authorization link copied"
 }

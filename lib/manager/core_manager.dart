@@ -94,7 +94,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
         _syncLogStream();
-        if (system.isWindows && ref.read(isStartProvider)) {
+        if (system.isDesktop && ref.read(isStartProvider)) {
           unawaited(ref.read(vpnRecoveryProvider.notifier).onVpnStarted());
         }
       }
@@ -102,7 +102,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref.read(requestsProvider.notifier).closeAll();
       }
     }, fireImmediately: true);
-    if (system.isWindows) {
+    if (system.isDesktop) {
       ref.listenManual(isStartProvider, (prev, next) {
         if (prev == false &&
             next &&

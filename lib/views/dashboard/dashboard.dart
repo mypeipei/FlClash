@@ -184,7 +184,7 @@ class _DesktopDashboard extends StatelessWidget {
               ]
             : const [(2, VpnTile())];
         final half = columns ~/ 2;
-        final showTailscale = platform == SupportPlatform.Windows;
+        final showTailscale = platform != SupportPlatform.Android;
         final summaries = row([
           (half, const ConnectionStatsCard()),
           (half, const ProxyGroupsSummaryCard()),

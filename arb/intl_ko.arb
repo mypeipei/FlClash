@@ -1264,5 +1264,11 @@
   "vpnRecoveryCopyLogs": "전체 로그 복사",
   "vpnRecoveryLogsCopied": "복구 로그가 복사되었습니다",
   "vpnRecoveryAutoOnVpnStart": "VPN 시작 시 IPv6 P2P 자동 확인 및 복구",
-  "vpnRecoveryAutoOnVpnStartDesc": "끄면 VPN 시작 시 상태만 확인하고 자동 복구를 실행하지 않습니다."
+  "vpnRecoveryAutoOnVpnStartDesc": "끄면 VPN 시작 시 상태만 확인하고 자동 복구를 실행하지 않습니다.",
+  "vpnRecoveryAuthRequired": "Tailscale 로그인이 필요합니다",
+  "vpnRecoveryAuthorizing": "Tailscale 인증 중...",
+  "vpnRecoveryAuthPrompt": "브라우저에서 인증 링크를 열어 로그인하세요.",
+  "vpnRecoveryOpenBrowser": "브라우저에서 열기",
+  "vpnRecoveryCopyAuthLink": "인증 링크 복사",
+  "vpnRecoveryAuthLinkCopied": "인증 링크가 복사되었습니다"
 }

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/vpn_recovery.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,12 +25,17 @@ class TailscaleStatusCard extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final state = ref.watch(vpnRecoveryProvider);
+    final notifier = ref.read(vpnRecoveryProvider.notifier);
     final currentStack = ref.watch(
       patchClashConfigProvider.select((cfg) => cfg.tun.stack),
     );
 
     final statusLabel = state.identityConflict
         ? appLocalizations.vpnRecoveryIdentityConflict
+        : state.needsAuthorization
+        ? (state.authState == TailscaleAuthState.authorizing
+              ? appLocalizations.vpnRecoveryAuthorizing
+              : appLocalizations.vpnRecoveryAuthRequired)
         : _linkStateLabel(appLocalizations, state.linkState);
     final statusColor = _statusColor(colorScheme, state);
     final peerLabel = state.targetPeerIp.isEmpty
@@ -43,7 +50,12 @@ class TailscaleStatusCard extends ConsumerWidget {
       else if (state.derpRegionCode.isNotEmpty)
         'DERP:${state.derpRegionCode}',
     ];
-    final phaseText = _phaseText(appLocalizations, state);
+    final detailLine = state.needsAuthorization
+        ? (state.authFeedback ?? appLocalizations.vpnRecoveryAuthPrompt)
+        : detailParts.join(' · ');
+    final phaseText = state.needsAuthorization
+        ? null
+        : _phaseText(appLocalizations, state);
 
     return DashboardCard(
       semanticLabel: appLocalizations.vpnRecoveryPanel,
@@ -60,8 +72,29 @@ class TailscaleStatusCard extends ConsumerWidget {
             glyph: AppGlyphs.wifi,
             title: appLocalizations.vpnRecoveryPanel,
             trailing: [
-              if (state.isBusy)
+              if (state.isBusy || state.isPollingAuth)
                 const RepaintBoundary(child: ActivityIndicator(size: 18)),
+              if (state.needsAuthorization) ...[
+                DashboardIconButton(
+                  glyph: AppGlyphs.openExternal,
+                  tooltip: appLocalizations.vpnRecoveryOpenBrowser,
+                  onPressed: state.authUrl.isNotEmpty
+                      ? () => unawaited(notifier.openAuthUrl())
+                      : null,
+                ),
+                DashboardIconButton(
+                  glyph: AppGlyphs.copy,
+                  tooltip: appLocalizations.vpnRecoveryCopyAuthLink,
+                  onPressed: state.authUrl.isNotEmpty
+                      ? () => _copyAuthLink(appLocalizations, state.authUrl)
+                      : null,
+                ),
+                DashboardIconButton(
+                  glyph: AppGlyphs.refresh,
+                  tooltip: appLocalizations.vpnRecoveryCheckNow,
+                  onPressed: () => unawaited(notifier.recheckAuthAndStatus()),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -75,7 +108,7 @@ class TailscaleStatusCard extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            detailParts.join(' · '),
+            detailLine,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyle.footnote
@@ -98,9 +131,17 @@ class TailscaleStatusCard extends ConsumerWidget {
     );
   }
 
+  void _copyAuthLink(AppLocalizations l, String url) {
+    unawaited(Clipboard.setData(ClipboardData(text: url)));
+    dialogs.showBanner(l.vpnRecoveryAuthLinkCopied, level: BannerLevel.info);
+  }
+
   Color _statusColor(ColorScheme colorScheme, VpnRecoveryState state) {
     if (state.identityConflict) {
       return colorScheme.error;
+    }
+    if (state.needsAuthorization) {
+      return colorScheme.warning;
     }
     return switch (state.linkState) {
       TailscaleLinkState.directStable => colorScheme.success,

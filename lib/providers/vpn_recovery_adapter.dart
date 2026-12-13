@@ -17,6 +17,7 @@ enum RecoveryPrecheckStatus {
   tunDisabled,
   tunNotAuthorized,
   helperNotReady,
+  unsupportedPlatform,
 }
 
 @immutable
@@ -165,10 +166,59 @@ class WindowsTailscaleRecoveryAdapter
   }
 }
 
+class ReadOnlyDesktopTailscaleRecoveryAdapter
+    implements TailscaleRecoveryPlatformAdapter {
+  @override
+  final String platformName;
+
+  const ReadOnlyDesktopTailscaleRecoveryAdapter(this.platformName);
+
+  @override
+  bool isTunnelActive(Ref ref) {
+    return ref.read(isStartProvider) &&
+        ref.read(coreStatusProvider) == CoreStatus.connected;
+  }
+
+  @override
+  Future<RecoveryPrecheckResult> checkRecoveryPreconditions(Ref ref) async {
+    if (!ref.read(isStartProvider)) {
+      return const RecoveryPrecheckResult(
+        RecoveryPrecheckStatus.notRunning,
+        reason: 'Core listener is not running',
+      );
+    }
+    if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+      return const RecoveryPrecheckResult(
+        RecoveryPrecheckStatus.coreNotConnected,
+        reason: 'Core is not connected',
+      );
+    }
+    return RecoveryPrecheckResult(
+      RecoveryPrecheckStatus.unsupportedPlatform,
+      reason: '$platformName TUN auto-recovery is read-only in this release',
+    );
+  }
+
+  @override
+  Future<bool> restartTunnel(
+    Ref ref, {
+    required TunStack targetStack,
+    required bool stackChanged,
+  }) async {
+    return false;
+  }
+}
+
 final tailscaleRecoveryAdapterProvider =
     Provider<TailscaleRecoveryPlatformAdapter>((ref) {
       if (system.isWindows) {
         return WindowsTailscaleRecoveryAdapter();
+      }
+      if (system.isMacOS) {
+        return const ReadOnlyDesktopTailscaleRecoveryAdapter('macos');
+      }
+      if (system.isLinux) {
+        return const ReadOnlyDesktopTailscaleRecoveryAdapter('linux');
       }
       return const AndroidTailscaleRecoveryAdapter();
     });

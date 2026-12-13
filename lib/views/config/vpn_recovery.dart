@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
@@ -48,6 +49,48 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
           bottom: 16 + context.bottomInset,
         ),
         children: [
+          if (state.needsAuthorization ||
+              state.authUrl.isNotEmpty ||
+              state.authFeedback != null)
+            generateSection(
+              title: state.authState == TailscaleAuthState.authorizing
+                  ? appLocalizations.vpnRecoveryAuthorizing
+                  : appLocalizations.vpnRecoveryAuthRequired,
+              items: [
+                ListItem(
+                  title: Text(
+                    state.authFeedback ??
+                        appLocalizations.vpnRecoveryAuthPrompt,
+                  ),
+                  subtitle: state.backendState.isNotEmpty
+                      ? Text(state.backendState)
+                      : null,
+                  trailing: state.isPollingAuth
+                      ? const RepaintBoundary(
+                          child: ActivityIndicator(size: 24),
+                        )
+                      : null,
+                ),
+                ListItem(
+                  title: Text(appLocalizations.vpnRecoveryOpenBrowser),
+                  onTap: state.authUrl.isNotEmpty
+                      ? () => unawaited(notifier.openAuthUrl())
+                      : null,
+                ),
+                ListItem(
+                  title: Text(appLocalizations.vpnRecoveryCopyAuthLink),
+                  onTap: state.authUrl.isNotEmpty
+                      ? () => _copyAuthLink(appLocalizations, state.authUrl)
+                      : null,
+                ),
+                ListItem(
+                  title: Text(appLocalizations.vpnRecoveryCheckNow),
+                  onTap: !state.isBusy
+                      ? () => unawaited(notifier.recheckAuthAndStatus())
+                      : null,
+                ),
+              ],
+            ),
           generateSection(
             title: appLocalizations.vpnRecoveryStatus,
             items: [
@@ -145,6 +188,11 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
   void _copyLogs(AppLocalizations l, String text) {
     unawaited(Clipboard.setData(ClipboardData(text: text)));
     dialogs.showBanner(l.vpnRecoveryLogsCopied, level: BannerLevel.info);
+  }
+
+  void _copyAuthLink(AppLocalizations l, String url) {
+    unawaited(Clipboard.setData(ClipboardData(text: url)));
+    dialogs.showBanner(l.vpnRecoveryAuthLinkCopied, level: BannerLevel.info);
   }
 
   String _linkStateLabel(AppLocalizations l, TailscaleLinkState linkState) =>

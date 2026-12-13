@@ -23,12 +23,24 @@ type TailscalePingParams struct {
 	TimeoutMs int    `json:"timeoutMs,omitempty"`
 }
 
+const (
+	TailscaleAuthUnknown          = "unknown"
+	TailscaleAuthOffline          = "offline"
+	TailscaleAuthNeedsLogin       = "needsLogin"
+	TailscaleAuthAuthorizing      = "authorizing"
+	TailscaleAuthAuthorized       = "authorized"
+	TailscaleAuthIdentityConflict = "identityConflict"
+)
+
 type TailscaleStatusResult struct {
 	Available              bool                             `json:"available"`
 	ProxyName              string                           `json:"proxyName"`
 	ProxyNames             []string                         `json:"proxyNames"`
 	Started                bool                             `json:"started"`
 	BackendState           string                           `json:"backendState"`
+	AuthState              string                           `json:"authState"`
+	NeedsLogin             bool                             `json:"needsLogin"`
+	AuthURL                string                           `json:"authUrl"`
 	StateDir               string                           `json:"stateDir"`
 	SelfIPs                []string                         `json:"selfIps"`
 	Health                 []string                         `json:"health"`
@@ -116,7 +128,7 @@ func collectTailscaleEntries() []tailscaleEntry {
 	return entries
 }
 
-func detectIdentityConflict(sharedStateDir bool, backendState string, health []string) (bool, string) {
+func detectIdentityConflict(sharedStateDir bool, health []string) (bool, string) {
 	if sharedStateDir {
 		return true, "multiple tailscale outbounds share the same state-dir"
 	}
@@ -127,10 +139,43 @@ func detectIdentityConflict(sharedStateDir bool, backendState string, health []s
 			return true, item
 		}
 	}
-	if strings.EqualFold(backendState, "NeedsLogin") {
-		return true, "tailscale backend requires login (NeedsLogin)"
-	}
 	return false, ""
+}
+
+func classifyAuthState(started bool, backendState string, authURL string, identityConflict bool) (string, bool) {
+	if identityConflict {
+		return TailscaleAuthIdentityConflict, false
+	}
+	if !started {
+		return TailscaleAuthOffline, false
+	}
+	trimmedState := strings.TrimSpace(backendState)
+	trimmedURL := strings.TrimSpace(authURL)
+	switch {
+	case strings.EqualFold(trimmedState, "Running"):
+		return TailscaleAuthAuthorized, false
+	case strings.EqualFold(trimmedState, "NeedsLogin"):
+		return TailscaleAuthNeedsLogin, true
+	case strings.EqualFold(trimmedState, "NeedsMachineAuth"):
+		return TailscaleAuthAuthorizing, true
+	case strings.EqualFold(trimmedState, "Starting"):
+		if trimmedURL != "" {
+			return TailscaleAuthAuthorizing, true
+		}
+		return TailscaleAuthOffline, false
+	case trimmedState == "" ||
+		strings.EqualFold(trimmedState, "Stopped") ||
+		strings.EqualFold(trimmedState, "NoState"):
+		if trimmedURL != "" {
+			return TailscaleAuthNeedsLogin, true
+		}
+		return TailscaleAuthOffline, false
+	default:
+		if trimmedURL != "" {
+			return TailscaleAuthNeedsLogin, true
+		}
+		return TailscaleAuthUnknown, false
+	}
 }
 
 func isIPv6Endpoint(endpoint string) bool {
@@ -168,6 +213,7 @@ func handleTailscaleStatus(params TailscaleStatusParams) (TailscaleStatusResult,
 	entries := collectTailscaleEntries()
 	result := TailscaleStatusResult{
 		ProxyNames: make([]string, 0, len(entries)),
+		AuthState:  TailscaleAuthOffline,
 		SelfIPs:    []string{},
 		Health:     []string{},
 		Peers:      []outbound.TailscalePeerSnapshot{},
@@ -199,6 +245,7 @@ func handleTailscaleStatus(params TailscaleStatusParams) (TailscaleStatusResult,
 	}
 	result.Started = snapshot.Started
 	result.BackendState = snapshot.BackendState
+	result.AuthURL = strings.TrimSpace(snapshot.AuthURL)
 	result.StateDir = snapshot.StateDir
 	if len(snapshot.SelfIPs) > 0 {
 		result.SelfIPs = snapshot.SelfIPs
@@ -211,8 +258,13 @@ func handleTailscaleStatus(params TailscaleStatusParams) (TailscaleStatusResult,
 	}
 	result.IdentityConflict, result.IdentityConflictReason = detectIdentityConflict(
 		result.SharedStateDirConflict,
-		result.BackendState,
 		result.Health,
+	)
+	result.AuthState, result.NeedsLogin = classifyAuthState(
+		result.Started,
+		result.BackendState,
+		result.AuthURL,
+		result.IdentityConflict,
 	)
 	return result, nil
 }

@@ -1264,5 +1264,11 @@
   "vpnRecoveryCopyLogs": "Copiar registros completos",
   "vpnRecoveryLogsCopied": "Registros de recuperación copiados",
   "vpnRecoveryAutoOnVpnStart": "Comprobar y recuperar IPv6 P2P al iniciar VPN",
-  "vpnRecoveryAutoOnVpnStartDesc": "Si está desactivado, solo comprueba el estado al iniciar VPN sin recuperación automática."
+  "vpnRecoveryAutoOnVpnStartDesc": "Si está desactivado, solo comprueba el estado al iniciar VPN sin recuperación automática.",
+  "vpnRecoveryAuthRequired": "Se requiere inicio de sesión en Tailscale",
+  "vpnRecoveryAuthorizing": "Autorizando Tailscale...",
+  "vpnRecoveryAuthPrompt": "Abre el enlace de autorización en tu navegador para iniciar sesión.",
+  "vpnRecoveryOpenBrowser": "Abrir en el navegador",
+  "vpnRecoveryCopyAuthLink": "Copiar enlace de autorización",
+  "vpnRecoveryAuthLinkCopied": "Enlace de autorización copiado"
 }

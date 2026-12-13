@@ -1264,5 +1264,11 @@
   "vpnRecoveryCopyLogs": "复制完整日志",
   "vpnRecoveryLogsCopied": "已复制恢复日志",
   "vpnRecoveryAutoOnVpnStart": "VPN 启动后自动检测并恢复 IPv6 P2P",
-  "vpnRecoveryAutoOnVpnStartDesc": "关闭时仅在 VPN 启动后检测链路状态，不自动触发恢复。"
+  "vpnRecoveryAutoOnVpnStartDesc": "关闭时仅在 VPN 启动后检测链路状态，不自动触发恢复。",
+  "vpnRecoveryAuthRequired": "Tailscale 需要登录授权",
+  "vpnRecoveryAuthorizing": "Tailscale 授权中...",
+  "vpnRecoveryAuthPrompt": "请在浏览器打开授权链接完成登录，无需重启应用。",
+  "vpnRecoveryOpenBrowser": "在浏览器中打开",
+  "vpnRecoveryCopyAuthLink": "复制授权链接",
+  "vpnRecoveryAuthLinkCopied": "授权链接已复制"
 }

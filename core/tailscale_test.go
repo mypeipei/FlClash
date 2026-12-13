@@ -60,9 +60,94 @@ func TestHandleTailscaleStatusDetectsDuplicateNodeKeyAndSharedStateDir(t *testin
 	if err != nil {
 		t.Fatalf("handleTailscaleStatus error = %v", err)
 	}
-	if !res.Available || !res.SharedStateDirConflict || !res.IdentityConflict {
-		t.Fatalf("got Available=%v SharedStateDirConflict=%v IdentityConflict=%v, want all true",
-			res.Available, res.SharedStateDirConflict, res.IdentityConflict)
+	if !res.Available || !res.SharedStateDirConflict || !res.IdentityConflict ||
+		res.AuthState != TailscaleAuthIdentityConflict {
+		t.Fatalf("got Available=%v SharedStateDirConflict=%v IdentityConflict=%v AuthState=%q",
+			res.Available, res.SharedStateDirConflict, res.IdentityConflict, res.AuthState)
+	}
+}
+
+func TestHandleTailscaleStatusClassifiesAuthStatesWithoutConfusingNeedsLogin(t *testing.T) {
+	node := newFakeTailscaleInspectorAdapter("ts-auth", "/data/tailscale")
+	tunnel.UpdateProxies(map[string]constant.Proxy{
+		"ts-auth": adapter.NewProxy(outbound.NewAutoCloseProxyAdapter(node)),
+	}, nil)
+	t.Cleanup(func() { tunnel.UpdateProxies(nil, nil) })
+
+	cases := []struct {
+		name           string
+		snapshot       outbound.TailscaleStatusSnapshot
+		wantAuthState  string
+		wantNeedsLogin bool
+		wantAuthURL    string
+		wantConflict   bool
+	}{
+		{
+			name: "NeedsLogin is not an identity conflict",
+			snapshot: outbound.TailscaleStatusSnapshot{
+				Started:      true,
+				BackendState: "NeedsLogin",
+				AuthURL:      "https://login.tailscale.com/a/example123",
+				StateDir:     "/data/tailscale",
+			},
+			wantAuthState:  TailscaleAuthNeedsLogin,
+			wantNeedsLogin: true,
+			wantAuthURL:    "https://login.tailscale.com/a/example123",
+			wantConflict:   false,
+		},
+		{
+			name: "NeedsMachineAuth maps to authorizing",
+			snapshot: outbound.TailscaleStatusSnapshot{
+				Started:      true,
+				BackendState: "NeedsMachineAuth",
+				AuthURL:      "https://login.tailscale.com/a/pending",
+				StateDir:     "/data/tailscale",
+			},
+			wantAuthState:  TailscaleAuthAuthorizing,
+			wantNeedsLogin: true,
+			wantAuthURL:    "https://login.tailscale.com/a/pending",
+			wantConflict:   false,
+		},
+		{
+			name: "Running maps to authorized",
+			snapshot: outbound.TailscaleStatusSnapshot{
+				Started:      true,
+				BackendState: "Running",
+				StateDir:     "/data/tailscale",
+			},
+			wantAuthState:  TailscaleAuthAuthorized,
+			wantNeedsLogin: false,
+			wantConflict:   false,
+		},
+		{
+			name: "Stopped maps to offline",
+			snapshot: outbound.TailscaleStatusSnapshot{
+				Started:      false,
+				BackendState: "Stopped",
+				StateDir:     "/data/tailscale",
+			},
+			wantAuthState:  TailscaleAuthOffline,
+			wantNeedsLogin: false,
+			wantConflict:   false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			node.status = tc.snapshot
+			res, err := handleTailscaleStatus(TailscaleStatusParams{ProxyName: "ts-auth"})
+			if err != nil {
+				t.Fatalf("handleTailscaleStatus error = %v", err)
+			}
+			if res.AuthState != tc.wantAuthState ||
+				res.NeedsLogin != tc.wantNeedsLogin ||
+				res.AuthURL != tc.wantAuthURL ||
+				res.IdentityConflict != tc.wantConflict {
+				t.Fatalf("got AuthState=%q NeedsLogin=%v AuthURL=%q Conflict=%v, want %q %v %q %v",
+					res.AuthState, res.NeedsLogin, res.AuthURL, res.IdentityConflict,
+					tc.wantAuthState, tc.wantNeedsLogin, tc.wantAuthURL, tc.wantConflict)
+			}
+		})
 	}
 }
 

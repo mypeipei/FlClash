@@ -1,5 +1,25 @@
 import 'package:flutter/foundation.dart' show immutable;
 
+enum TailscaleAuthState {
+  unknown,
+  offline,
+  needsLogin,
+  authorizing,
+  authorized,
+  identityConflict;
+
+  static TailscaleAuthState fromWire(String? raw) {
+    return switch (raw?.trim()) {
+      'offline' => TailscaleAuthState.offline,
+      'needsLogin' => TailscaleAuthState.needsLogin,
+      'authorizing' => TailscaleAuthState.authorizing,
+      'authorized' => TailscaleAuthState.authorized,
+      'identityConflict' => TailscaleAuthState.identityConflict,
+      _ => TailscaleAuthState.unknown,
+    };
+  }
+}
+
 @immutable
 class TailscalePeerSnapshot {
   final String hostName;
@@ -55,6 +75,9 @@ class TailscaleStatusResult {
   final List<String> proxyNames;
   final bool started;
   final String backendState;
+  final TailscaleAuthState authState;
+  final bool needsLogin;
+  final String authUrl;
   final String stateDir;
   final List<String> selfIps;
   final List<String> health;
@@ -69,6 +92,9 @@ class TailscaleStatusResult {
     this.proxyNames = const [],
     this.started = false,
     this.backendState = '',
+    this.authState = TailscaleAuthState.unknown,
+    this.needsLogin = false,
+    this.authUrl = '',
     this.stateDir = '',
     this.selfIps = const [],
     this.health = const [],
@@ -99,20 +125,80 @@ class TailscaleStatusResult {
               .toList(growable: false)
         : const <TailscalePeerSnapshot>[];
 
+    final started = json['started'] as bool? ?? false;
+    final backendState = json['backendState'] as String? ?? '';
+    final authUrl = (json['authUrl'] as String? ?? '').trim();
+    final identityConflict = json['identityConflict'] as bool? ?? false;
+    var parsedAuthState = TailscaleAuthState.fromWire(
+      json['authState'] as String?,
+    );
+    if (parsedAuthState == TailscaleAuthState.unknown) {
+      if (identityConflict) {
+        parsedAuthState = TailscaleAuthState.identityConflict;
+      } else if (!started) {
+        parsedAuthState = TailscaleAuthState.offline;
+      } else if (backendState.toLowerCase() == 'running') {
+        parsedAuthState = TailscaleAuthState.authorized;
+      } else if (backendState.toLowerCase() == 'needslogin') {
+        parsedAuthState = TailscaleAuthState.needsLogin;
+      } else if (backendState.toLowerCase() == 'needsmachineauth') {
+        parsedAuthState = TailscaleAuthState.authorizing;
+      }
+    }
+    final needsLogin =
+        json['needsLogin'] as bool? ??
+        (parsedAuthState == TailscaleAuthState.needsLogin ||
+            parsedAuthState == TailscaleAuthState.authorizing);
+
     return TailscaleStatusResult(
       available: json['available'] as bool? ?? false,
       proxyName: json['proxyName'] as String? ?? '',
       proxyNames: stringList('proxyNames'),
-      started: json['started'] as bool? ?? false,
-      backendState: json['backendState'] as String? ?? '',
+      started: started,
+      backendState: backendState,
+      authState: parsedAuthState,
+      needsLogin: needsLogin,
+      authUrl: authUrl,
       stateDir: json['stateDir'] as String? ?? '',
       selfIps: stringList('selfIps'),
       health: stringList('health'),
       sharedStateDirConflict: json['sharedStateDirConflict'] as bool? ?? false,
-      identityConflict: json['identityConflict'] as bool? ?? false,
+      identityConflict: identityConflict,
       identityConflictReason: json['identityConflictReason'] as String? ?? '',
       peers: peers,
     );
+  }
+
+  TailscaleAuthState get effectiveAuthState {
+    if (identityConflict) {
+      return TailscaleAuthState.identityConflict;
+    }
+    if (authState != TailscaleAuthState.unknown) {
+      return authState;
+    }
+    if (!started) {
+      return TailscaleAuthState.offline;
+    }
+    final lower = backendState.trim().toLowerCase();
+    if (lower == 'running') {
+      return TailscaleAuthState.authorized;
+    }
+    if (lower == 'needslogin') {
+      return TailscaleAuthState.needsLogin;
+    }
+    if (lower == 'needsmachineauth') {
+      return TailscaleAuthState.authorizing;
+    }
+    if (authUrl.trim().isNotEmpty) {
+      return TailscaleAuthState.needsLogin;
+    }
+    return TailscaleAuthState.unknown;
+  }
+
+  bool get requiresAuthorization {
+    final effective = effectiveAuthState;
+    return effective == TailscaleAuthState.needsLogin ||
+        effective == TailscaleAuthState.authorizing;
   }
 
   bool isSelfIp(String ip) {

@@ -1264,5 +1264,11 @@
   "vpnRecoveryCopyLogs": "ログをすべてコピー",
   "vpnRecoveryLogsCopied": "復旧ログをコピーしました",
   "vpnRecoveryAutoOnVpnStart": "VPN 起動時に IPv6 P2P を自動確認・復旧",
-  "vpnRecoveryAutoOnVpnStartDesc": "オフの場合、VPN 起動時に状態確認のみ行い自動復旧しません。"
+  "vpnRecoveryAutoOnVpnStartDesc": "オフの場合、VPN 起動時に状態確認のみ行い自動復旧しません。",
+  "vpnRecoveryAuthRequired": "Tailscale のログインが必要です",
+  "vpnRecoveryAuthorizing": "Tailscale を認証中...",
+  "vpnRecoveryAuthPrompt": "ブラウザで認証リンクを開いてサインインしてください。",
+  "vpnRecoveryOpenBrowser": "ブラウザで開く",
+  "vpnRecoveryCopyAuthLink": "認証リンクをコピー",
+  "vpnRecoveryAuthLinkCopied": "認証リンクをコピーしました"
 }

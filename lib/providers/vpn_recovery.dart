@@ -10,6 +10,14 @@ import 'package:fl_clash/providers/vpn_recovery_adapter.dart';
 import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+typedef AuthUrlLauncher = Future<bool> Function(Uri uri);
+
+final tailscaleAuthUrlLauncherProvider = Provider<AuthUrlLauncher>(
+  (_) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 
 const _savedPeerPrefKey = 'tailscale_direct_last_peer_ip';
 const _savedStackPrefKey = 'tailscale_direct_last_success_stack';
@@ -56,6 +64,8 @@ class VpnRecoveryConfig {
   final Duration stackSyncDelay;
   final int maxSameStackRestarts;
   final Duration cooldownDuration;
+  final Duration authPollInterval;
+  final Duration authPollTimeout;
   final List<TunStack> stackRotationOrder;
 
   const VpnRecoveryConfig({
@@ -71,6 +81,8 @@ class VpnRecoveryConfig {
     this.stackSyncDelay = const Duration(milliseconds: 300),
     this.maxSameStackRestarts = 1,
     this.cooldownDuration = const Duration(seconds: 60),
+    this.authPollInterval = const Duration(seconds: 3),
+    this.authPollTimeout = const Duration(seconds: 120),
     this.stackRotationOrder = const [
       TunStack.system,
       TunStack.mips,
@@ -83,6 +95,12 @@ class VpnRecoveryConfig {
 class VpnRecoveryState {
   final VpnRecoveryPhase phase;
   final TailscaleLinkState linkState;
+  final TailscaleAuthState authState;
+  final String authUrl;
+  final String backendState;
+  final bool browserOpenedForAuth;
+  final bool isPollingAuth;
+  final String? authFeedback;
   final String targetPeerIp;
   final String proxyName;
   final String endpoint;
@@ -106,6 +124,12 @@ class VpnRecoveryState {
   const VpnRecoveryState({
     this.phase = VpnRecoveryPhase.idle,
     this.linkState = TailscaleLinkState.unknown,
+    this.authState = TailscaleAuthState.unknown,
+    this.authUrl = '',
+    this.backendState = '',
+    this.browserOpenedForAuth = false,
+    this.isPollingAuth = false,
+    this.authFeedback,
     this.targetPeerIp = '',
     this.proxyName = '',
     this.endpoint = '',
@@ -137,6 +161,10 @@ class VpnRecoveryState {
     _ => false,
   };
 
+  bool get needsAuthorization =>
+      authState == TailscaleAuthState.needsLogin ||
+      authState == TailscaleAuthState.authorizing;
+
   bool get isInCooldown {
     final until = cooldownUntil;
     return until != null && DateTime.now().isBefore(until);
@@ -147,6 +175,13 @@ class VpnRecoveryState {
   VpnRecoveryState copyWith({
     VpnRecoveryPhase? phase,
     TailscaleLinkState? linkState,
+    TailscaleAuthState? authState,
+    String? authUrl,
+    String? backendState,
+    bool? browserOpenedForAuth,
+    bool? isPollingAuth,
+    String? authFeedback,
+    bool clearAuthFeedback = false,
     String? targetPeerIp,
     String? proxyName,
     String? endpoint,
@@ -174,6 +209,14 @@ class VpnRecoveryState {
     return VpnRecoveryState(
       phase: phase ?? this.phase,
       linkState: linkState ?? this.linkState,
+      authState: authState ?? this.authState,
+      authUrl: authUrl ?? this.authUrl,
+      backendState: backendState ?? this.backendState,
+      browserOpenedForAuth: browserOpenedForAuth ?? this.browserOpenedForAuth,
+      isPollingAuth: isPollingAuth ?? this.isPollingAuth,
+      authFeedback: clearAuthFeedback
+          ? null
+          : (authFeedback ?? this.authFeedback),
       targetPeerIp: targetPeerIp ?? this.targetPeerIp,
       proxyName: proxyName ?? this.proxyName,
       endpoint: endpoint ?? this.endpoint,
@@ -209,8 +252,10 @@ final vpnRecoveryConfigProvider = Provider<VpnRecoveryConfig>(
 
 class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   var _operationId = 0;
+  var _authPollId = 0;
   var _busy = false;
   var _loadedPrefs = false;
+  String? _lastOpenedAuthUrl;
 
   VpnRecoveryConfig get _config => ref.read(vpnRecoveryConfigProvider);
 
@@ -436,6 +481,169 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     }
   }
 
+  void _applyStatusSnapshot(TailscaleStatusResult status) {
+    final nextAuthState = status.effectiveAuthState;
+    final resolvedAuthState =
+        nextAuthState == TailscaleAuthState.needsLogin &&
+            state.browserOpenedForAuth &&
+            state.isPollingAuth
+        ? TailscaleAuthState.authorizing
+        : nextAuthState;
+    final authorized = resolvedAuthState == TailscaleAuthState.authorized;
+    if (authorized) {
+      _lastOpenedAuthUrl = null;
+    }
+    state = state.copyWith(
+      proxyName: status.proxyName,
+      backendState: status.backendState,
+      authState: resolvedAuthState,
+      authUrl: authorized ? '' : status.authUrl.trim(),
+      browserOpenedForAuth: authorized ? false : state.browserOpenedForAuth,
+      isPollingAuth: authorized ? false : state.isPollingAuth,
+      clearAuthFeedback: authorized,
+      selfIps: status.selfIps,
+      peers: status.remotePeers,
+      identityConflict: status.identityConflict,
+      identityConflictReason: status.identityConflictReason.isEmpty
+          ? null
+          : status.identityConflictReason,
+      clearIdentityConflictReason: status.identityConflictReason.isEmpty,
+    );
+  }
+
+  void cancelAuthPolling() {
+    _authPollId++;
+    if (state.isPollingAuth) {
+      state = state.copyWith(isPollingAuth: false);
+    }
+  }
+
+  Future<bool> openAuthUrl() async {
+    final rawUrl = state.authUrl.trim();
+    if (rawUrl.isEmpty) {
+      const msg = 'Authorization link is empty; please re-check status';
+      _recordLog('Auth open skipped: $msg', level: LogLevel.warning);
+      state = state.copyWith(authFeedback: msg);
+      return false;
+    }
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      const msg = 'Authorization link is invalid';
+      _recordLog('Auth open skipped: $msg ($rawUrl)', level: LogLevel.warning);
+      state = state.copyWith(authFeedback: msg);
+      return false;
+    }
+    if (state.browserOpenedForAuth &&
+        _lastOpenedAuthUrl == rawUrl &&
+        state.isPollingAuth) {
+      _recordLog('Browser already opened for current authorization link');
+      return true;
+    }
+
+    bool launched = false;
+    try {
+      launched = await ref.read(tailscaleAuthUrlLauncherProvider)(uri);
+    } catch (error) {
+      _recordLog(
+        'Failed to open system browser: ${compactError(error)}',
+        level: LogLevel.warning,
+      );
+      launched = false;
+    }
+    if (!ref.mounted) {
+      return false;
+    }
+    if (!launched) {
+      const msg =
+          'No system browser available; copy the authorization link manually';
+      _recordLog(msg, level: LogLevel.warning);
+      state = state.copyWith(authFeedback: msg);
+      return false;
+    }
+
+    _lastOpenedAuthUrl = rawUrl;
+    state = state.copyWith(
+      authState: TailscaleAuthState.authorizing,
+      browserOpenedForAuth: true,
+      clearAuthFeedback: true,
+    );
+    _recordLog('Opened Tailscale authorization URL in system browser');
+    unawaited(_startBoundedAuthPolling());
+    return true;
+  }
+
+  Future<void> _startBoundedAuthPolling() async {
+    final pollId = ++_authPollId;
+    final timeout = _config.authPollTimeout;
+    final interval = _config.authPollInterval;
+    var elapsed = Duration.zero;
+    state = state.copyWith(isPollingAuth: true);
+    _recordLog(
+      'Started bounded authorization polling (timeout=${timeout.inSeconds}s)',
+    );
+
+    try {
+      while (ref.mounted && _authPollId == pollId) {
+        try {
+          final status = await fetchStatus();
+          if (!ref.mounted || _authPollId != pollId) {
+            return;
+          }
+          _applyStatusSnapshot(status);
+          if (status.identityConflict) {
+            _recordLog(
+              'Identity conflict during authorization polling '
+              '(${status.identityConflictReason}); halting immediately',
+              level: LogLevel.error,
+            );
+            state = state.copyWith(
+              phase: VpnRecoveryPhase.identityConflict,
+              linkState: TailscaleLinkState.offline,
+              isPollingAuth: false,
+              stopReason: 'identity conflict: ${status.identityConflictReason}',
+            );
+            return;
+          }
+          if (status.effectiveAuthState == TailscaleAuthState.authorized) {
+            _recordLog(
+              'Tailscale authorization completed; resuming status detection',
+            );
+            state = state.copyWith(
+              isPollingAuth: false,
+              browserOpenedForAuth: false,
+              clearStopReason: true,
+              clearAuthFeedback: true,
+            );
+            unawaited(probeOnce());
+            return;
+          }
+        } catch (_) {}
+
+        if (elapsed >= timeout) {
+          const msg =
+              'Authorization timed out; finish login and tap Re-check status';
+          _recordLog(msg, level: LogLevel.warning);
+          state = state.copyWith(isPollingAuth: false, authFeedback: msg);
+          return;
+        }
+        final step = (timeout - elapsed) < interval
+            ? (timeout - elapsed)
+            : interval;
+        await Future<void>.delayed(step);
+        elapsed += step;
+      }
+    } finally {
+      if (ref.mounted && _authPollId == pollId && state.isPollingAuth) {
+        state = state.copyWith(isPollingAuth: false);
+      }
+    }
+  }
+
+  Future<TailscaleLinkState> recheckAuthAndStatus() async {
+    cancelAuthPolling();
+    return probeOnce();
+  }
+
   Future<TailscaleLinkState> _probeSingleSample(int opId) async {
     if (!_adapter.isTunnelActive(ref)) {
       state = state.copyWith(
@@ -484,17 +692,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       return state.linkState;
     }
 
-    final remotePeers = status.remotePeers;
-    state = state.copyWith(
-      proxyName: status.proxyName,
-      selfIps: status.selfIps,
-      peers: remotePeers,
-      identityConflict: status.identityConflict,
-      identityConflictReason: status.identityConflictReason.isEmpty
-          ? null
-          : status.identityConflictReason,
-      clearIdentityConflictReason: status.identityConflictReason.isEmpty,
-    );
+    _applyStatusSnapshot(status);
 
     if (status.identityConflict) {
       _recordLog(
@@ -506,6 +704,23 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         phase: VpnRecoveryPhase.identityConflict,
         linkState: TailscaleLinkState.offline,
         stopReason: 'identity conflict: ${status.identityConflictReason}',
+      );
+      return TailscaleLinkState.offline;
+    }
+
+    if (status.requiresAuthorization) {
+      state = state.copyWith(
+        linkState: TailscaleLinkState.offline,
+        endpoint: '',
+        derpRegionCode: '',
+        derpRegionId: 0,
+        clearLatency: true,
+        stopReason: 'Tailscale authorization required',
+      );
+      _recordLog(
+        'Probe -> Authorization required (backend=${status.backendState}, '
+        'hasAuthUrl=${status.authUrl.isNotEmpty})',
+        level: LogLevel.warning,
       );
       return TailscaleLinkState.offline;
     }
@@ -682,16 +897,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
           if (_isCancelled(opId)) {
             return false;
           }
-          state = state.copyWith(
-            proxyName: status.proxyName,
-            selfIps: status.selfIps,
-            peers: status.remotePeers,
-            identityConflict: status.identityConflict,
-            identityConflictReason: status.identityConflictReason.isEmpty
-                ? null
-                : status.identityConflictReason,
-            clearIdentityConflictReason: status.identityConflictReason.isEmpty,
-          );
+          _applyStatusSnapshot(status);
           if (status.identityConflict) {
             _recordLog(
               'Identity conflict during readiness wait '
@@ -702,6 +908,20 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
               phase: VpnRecoveryPhase.identityConflict,
               linkState: TailscaleLinkState.offline,
               stopReason: 'identity conflict: ${status.identityConflictReason}',
+            );
+            return false;
+          }
+          if (status.requiresAuthorization) {
+            _recordLog(
+              'Tailscale authorization required during readiness wait '
+              '(backend=${status.backendState}, '
+              'hasAuthUrl=${status.authUrl.isNotEmpty})',
+              level: LogLevel.warning,
+            );
+            state = state.copyWith(
+              phase: VpnRecoveryPhase.idle,
+              linkState: TailscaleLinkState.offline,
+              stopReason: 'Tailscale authorization required',
             );
             return false;
           }
@@ -948,7 +1168,9 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     );
     try {
       if (!await _waitForCoreReady(opId)) {
-        if (!_isCancelled(opId) && !state.identityConflict) {
+        if (!_isCancelled(opId) &&
+            !state.identityConflict &&
+            !state.needsAuthorization) {
           state = state.copyWith(
             phase: VpnRecoveryPhase.idle,
             stopReason: 'Core not ready on VPN start',
@@ -1007,7 +1229,16 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         return false;
       }
 
-      final precheck = await _adapter.checkRecoveryPreconditions(ref);
+      if (state.needsAuthorization) {
+      const reason = 'Tailscale authorization required';
+      _recordLog(
+        'Smart recovery skipped: $reason',
+        level: LogLevel.warning,
+      );
+      state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
+      return false;
+    }
+    final precheck = await _adapter.checkRecoveryPreconditions(ref);
       if (_isCancelled(opId)) {
         return false;
       }
@@ -1054,6 +1285,15 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         'Smart recovery is in cooldown; skipping',
         level: LogLevel.warning,
       );
+      return false;
+    }
+    if (state.needsAuthorization) {
+      const reason = 'Tailscale authorization required';
+      _recordLog(
+        'Smart recovery skipped: $reason',
+        level: LogLevel.warning,
+      );
+      state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
       return false;
     }
     final precheck = await _adapter.checkRecoveryPreconditions(ref);
