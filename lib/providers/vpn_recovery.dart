@@ -1229,12 +1229,15 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       }
 
       if (state.needsAuthorization) {
-      const reason = 'Tailscale authorization required';
-      _recordLog('Smart recovery skipped: $reason', level: LogLevel.warning);
-      state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
-      return false;
-    }
-    final precheck = await _adapter.checkRecoveryPreconditions(ref);
+        const reason = 'Tailscale authorization required';
+        _recordLog('Auto-recovery skipped: $reason', level: LogLevel.warning);
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: reason,
+        );
+        return false;
+      }
+      final precheck = await _adapter.checkRecoveryPreconditions(ref);
       if (_isCancelled(opId)) {
         return false;
       }
