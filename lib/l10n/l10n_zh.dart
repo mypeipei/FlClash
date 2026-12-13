@@ -4144,4 +4144,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnRecoveryAuthLinkCopied => '授权链接已复制';
+
+  @override
+  String get vpnRecoveryIpv6EnvTitle => 'IPv6 网络环境检测';
+
+  @override
+  String get vpnRecoveryIpv6Available => 'IPv6 正常可用';
+
+  @override
+  String get vpnRecoveryIpv6Disabled => '系统 IPv6 已禁用';
+
+  @override
+  String get vpnRecoveryIpv6NoPublic => '无公网 IPv6 地址';
+
+  @override
+  String get vpnRecoveryIpv6NoRoute => '无 IPv6 默认路由';
+
+  @override
+  String get vpnRecoveryIpv6UdpFailed => 'IPv6/UDP 连通失败';
+
+  @override
+  String get vpnRecoveryIpv6Timeout => 'IPv6 检测超时';
+
+  @override
+  String get vpnRecoveryIpv6Unknown => 'IPv6 状态未知';
+
+  @override
+  String get vpnRecoveryIpv6Refresh => '重新检测 IPv6 环境';
+
+  @override
+  String get vpnRecoveryIpv6FallbackHint =>
+      '当前 IPv6 不可用：IPv4 可能因 NAT 进入 DERP 中转，仍允许继续 IPv4 连接。';
+
+  @override
+  String get vpnRecoveryIpv6GuideAndroid =>
+      'Android 指南：请在路由器/Wi-Fi 开启 IPv6，或在手机 APN 设置中启用 IPv4/IPv6 协议。';
+
+  @override
+  String get vpnRecoveryIpv6GuideWindows =>
+      'Windows 指南：请在物理网卡属性勾选 Internet 协议版本 6 (TCP/IPv6) 并确认路由器已下发公网 IPv6。';
 }

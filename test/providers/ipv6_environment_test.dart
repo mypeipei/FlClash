@@ -220,15 +220,9 @@ void main() {
 
         final ok = await h.notifier.onVpnStarted();
         expect(ok, isFalse);
-        expect(
-          h.container.read(vpnRecoveryProvider).ipv6Env.status,
-          Ipv6EnvironmentStatus.timeout,
-        );
-        expect(
-          h.container.read(vpnRecoveryProvider).ipv6Env.status
-              .isConfirmedUnavailable,
-          isFalse,
-        );
+        final status = h.container.read(vpnRecoveryProvider).ipv6Env.status;
+        expect(status, Ipv6EnvironmentStatus.timeout);
+        expect(status.isConfirmedUnavailable, isFalse);
         expect(h.setup.restartedStacks, isNotEmpty);
       },
     );

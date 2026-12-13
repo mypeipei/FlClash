@@ -7739,6 +7739,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Authorization link copied'**
   String get vpnRecoveryAuthLinkCopied;
+
+  /// No description provided for @vpnRecoveryIpv6EnvTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 Network Environment'**
+  String get vpnRecoveryIpv6EnvTitle;
+
+  /// No description provided for @vpnRecoveryIpv6Available.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 Available'**
+  String get vpnRecoveryIpv6Available;
+
+  /// No description provided for @vpnRecoveryIpv6Disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 Disabled'**
+  String get vpnRecoveryIpv6Disabled;
+
+  /// No description provided for @vpnRecoveryIpv6NoPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'No Public IPv6'**
+  String get vpnRecoveryIpv6NoPublic;
+
+  /// No description provided for @vpnRecoveryIpv6NoRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'No IPv6 Default Route'**
+  String get vpnRecoveryIpv6NoRoute;
+
+  /// No description provided for @vpnRecoveryIpv6UdpFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6/UDP Unreachable'**
+  String get vpnRecoveryIpv6UdpFailed;
+
+  /// No description provided for @vpnRecoveryIpv6Timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 Check Timed Out'**
+  String get vpnRecoveryIpv6Timeout;
+
+  /// No description provided for @vpnRecoveryIpv6Unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 Status Unknown'**
+  String get vpnRecoveryIpv6Unknown;
+
+  /// No description provided for @vpnRecoveryIpv6Refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-check IPv6 environment'**
+  String get vpnRecoveryIpv6Refresh;
+
+  /// No description provided for @vpnRecoveryIpv6FallbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 unavailable: IPv4 may fall back to DERP due to NAT; IPv4 P2P remains allowed.'**
+  String get vpnRecoveryIpv6FallbackHint;
+
+  /// No description provided for @vpnRecoveryIpv6GuideAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android guide: Enable IPv6 on your Wi-Fi router/OpenWrt or set mobile APN protocol to IPv4/IPv6.'**
+  String get vpnRecoveryIpv6GuideAndroid;
+
+  /// No description provided for @vpnRecoveryIpv6GuideWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows guide: Enable Internet Protocol Version 6 (TCP/IPv6) on the physical NIC and router.'**
+  String get vpnRecoveryIpv6GuideWindows;
 }
 
 class _AppLocalizationsDelegate

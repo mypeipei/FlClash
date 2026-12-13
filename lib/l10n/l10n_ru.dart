@@ -4397,4 +4397,43 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnRecoveryAuthLinkCopied => 'Ссылка авторизации скопирована';
+
+  @override
+  String get vpnRecoveryIpv6EnvTitle => 'Сетевая среда IPv6';
+
+  @override
+  String get vpnRecoveryIpv6Available => 'IPv6 доступен';
+
+  @override
+  String get vpnRecoveryIpv6Disabled => 'IPv6 отключён';
+
+  @override
+  String get vpnRecoveryIpv6NoPublic => 'Нет публичного IPv6';
+
+  @override
+  String get vpnRecoveryIpv6NoRoute => 'Нет маршрута IPv6 по умолчанию';
+
+  @override
+  String get vpnRecoveryIpv6UdpFailed => 'IPv6/UDP недоступен';
+
+  @override
+  String get vpnRecoveryIpv6Timeout => 'Тайм-аут проверки IPv6';
+
+  @override
+  String get vpnRecoveryIpv6Unknown => 'Статус IPv6 неизвестен';
+
+  @override
+  String get vpnRecoveryIpv6Refresh => 'Повторить проверку IPv6';
+
+  @override
+  String get vpnRecoveryIpv6FallbackHint =>
+      'IPv6 недоступен: IPv4 может перейти на DERP из-за NAT; IPv4 P2P по-прежнему разрешён.';
+
+  @override
+  String get vpnRecoveryIpv6GuideAndroid =>
+      'Android: включите IPv6 на Wi-Fi роутере или выберите IPv4/IPv6 в настройках APN.';
+
+  @override
+  String get vpnRecoveryIpv6GuideWindows =>
+      'Windows: включите TCP/IPv6 в свойствах физического адаптера и на роутере.';
 }

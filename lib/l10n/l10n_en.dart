@@ -4399,4 +4399,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnRecoveryAuthLinkCopied => 'Authorization link copied';
+
+  @override
+  String get vpnRecoveryIpv6EnvTitle => 'IPv6 Network Environment';
+
+  @override
+  String get vpnRecoveryIpv6Available => 'IPv6 Available';
+
+  @override
+  String get vpnRecoveryIpv6Disabled => 'IPv6 Disabled';
+
+  @override
+  String get vpnRecoveryIpv6NoPublic => 'No Public IPv6';
+
+  @override
+  String get vpnRecoveryIpv6NoRoute => 'No IPv6 Default Route';
+
+  @override
+  String get vpnRecoveryIpv6UdpFailed => 'IPv6/UDP Unreachable';
+
+  @override
+  String get vpnRecoveryIpv6Timeout => 'IPv6 Check Timed Out';
+
+  @override
+  String get vpnRecoveryIpv6Unknown => 'IPv6 Status Unknown';
+
+  @override
+  String get vpnRecoveryIpv6Refresh => 'Re-check IPv6 environment';
+
+  @override
+  String get vpnRecoveryIpv6FallbackHint =>
+      'IPv6 unavailable: IPv4 may fall back to DERP due to NAT; IPv4 P2P remains allowed.';
+
+  @override
+  String get vpnRecoveryIpv6GuideAndroid =>
+      'Android guide: Enable IPv6 on your Wi-Fi router/OpenWrt or set mobile APN protocol to IPv4/IPv6.';
+
+  @override
+  String get vpnRecoveryIpv6GuideWindows =>
+      'Windows guide: Enable Internet Protocol Version 6 (TCP/IPv6) on the physical NIC and router.';
 }

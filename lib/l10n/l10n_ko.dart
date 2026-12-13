@@ -4270,4 +4270,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnRecoveryAuthLinkCopied => '인증 링크가 복사되었습니다';
+
+  @override
+  String get vpnRecoveryIpv6EnvTitle => 'IPv6 네트워크 환경';
+
+  @override
+  String get vpnRecoveryIpv6Available => 'IPv6 사용 가능';
+
+  @override
+  String get vpnRecoveryIpv6Disabled => 'IPv6 비활성화됨';
+
+  @override
+  String get vpnRecoveryIpv6NoPublic => '공인 IPv6 주소 없음';
+
+  @override
+  String get vpnRecoveryIpv6NoRoute => 'IPv6 기본 경로 없음';
+
+  @override
+  String get vpnRecoveryIpv6UdpFailed => 'IPv6/UDP 연결 실패';
+
+  @override
+  String get vpnRecoveryIpv6Timeout => 'IPv6 확인 시간 초과';
+
+  @override
+  String get vpnRecoveryIpv6Unknown => 'IPv6 상태 알 수 없음';
+
+  @override
+  String get vpnRecoveryIpv6Refresh => 'IPv6 환경 다시 확인';
+
+  @override
+  String get vpnRecoveryIpv6FallbackHint =>
+      'IPv6를 사용할 수 없습니다: NAT로 인해 IPv4가 DERP로 전환될 수 있으나 IPv4 P2P 연결은 계속 허용됩니다.';
+
+  @override
+  String get vpnRecoveryIpv6GuideAndroid =>
+      'Android 안내: Wi-Fi 라우터에서 IPv6를 활성화하거나 모바일 APN 프로토콜을 IPv4/IPv6로 설정하세요.';
+
+  @override
+  String get vpnRecoveryIpv6GuideWindows =>
+      'Windows 안내: 물리 네트워크 어댑터에서 TCP/IPv6를 활성화하고 라우터 IPv6 설정을 확인하세요.';
 }

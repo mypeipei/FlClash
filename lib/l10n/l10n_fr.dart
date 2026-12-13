@@ -4450,4 +4450,43 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get vpnRecoveryAuthLinkCopied => 'Lien d\'autorisation copié';
+
+  @override
+  String get vpnRecoveryIpv6EnvTitle => 'Environnement réseau IPv6';
+
+  @override
+  String get vpnRecoveryIpv6Available => 'IPv6 disponible';
+
+  @override
+  String get vpnRecoveryIpv6Disabled => 'IPv6 désactivé';
+
+  @override
+  String get vpnRecoveryIpv6NoPublic => 'Aucune adresse IPv6 publique';
+
+  @override
+  String get vpnRecoveryIpv6NoRoute => 'Aucune route IPv6 par défaut';
+
+  @override
+  String get vpnRecoveryIpv6UdpFailed => 'IPv6/UDP inaccessible';
+
+  @override
+  String get vpnRecoveryIpv6Timeout => 'Délai IPv6 dépassé';
+
+  @override
+  String get vpnRecoveryIpv6Unknown => 'État IPv6 inconnu';
+
+  @override
+  String get vpnRecoveryIpv6Refresh => 'Revérifier IPv6';
+
+  @override
+  String get vpnRecoveryIpv6FallbackHint =>
+      'IPv6 indisponible : IPv4 peut basculer vers DERP à cause du NAT ; IPv4 P2P reste autorisé.';
+
+  @override
+  String get vpnRecoveryIpv6GuideAndroid =>
+      'Guide Android : Activez IPv6 sur votre routeur Wi-Fi ou configurez l\'APN mobile sur IPv4/IPv6.';
+
+  @override
+  String get vpnRecoveryIpv6GuideWindows =>
+      'Guide Windows : Activez TCP/IPv6 sur la carte réseau physique et le routeur.';
 }

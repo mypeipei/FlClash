@@ -4191,4 +4191,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnRecoveryAuthLinkCopied => '認証リンクをコピーしました';
+
+  @override
+  String get vpnRecoveryIpv6EnvTitle => 'IPv6 ネットワーク環境';
+
+  @override
+  String get vpnRecoveryIpv6Available => 'IPv6 利用可能';
+
+  @override
+  String get vpnRecoveryIpv6Disabled => 'IPv6 無効';
+
+  @override
+  String get vpnRecoveryIpv6NoPublic => 'グローバル IPv6 なし';
+
+  @override
+  String get vpnRecoveryIpv6NoRoute => 'IPv6 デフォルトルートなし';
+
+  @override
+  String get vpnRecoveryIpv6UdpFailed => 'IPv6/UDP 接続失敗';
+
+  @override
+  String get vpnRecoveryIpv6Timeout => 'IPv6 検出タイムアウト';
+
+  @override
+  String get vpnRecoveryIpv6Unknown => 'IPv6 状態不明';
+
+  @override
+  String get vpnRecoveryIpv6Refresh => 'IPv6 環境を再検出';
+
+  @override
+  String get vpnRecoveryIpv6FallbackHint =>
+      'IPv6 が利用できません：NAT により IPv4 は DERP 経由になる場合がありますが、IPv4 P2P 接続は継続可能です。';
+
+  @override
+  String get vpnRecoveryIpv6GuideAndroid =>
+      'Android ガイド：Wi-Fi ルーターで IPv6 を有効にするか、モバイル APN を IPv4/IPv6 に設定してください。';
+
+  @override
+  String get vpnRecoveryIpv6GuideWindows =>
+      'Windows ガイド：物理ネットワークアダプターで TCP/IPv6 を有効にし、ルーターの IPv6 配布を確認してください。';
 }
