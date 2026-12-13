@@ -215,7 +215,7 @@ jobs:
           fi
           verify_out="$("$apksigner" verify --verbose --print-certs "$apk")"
           echo "$verify_out"
-          actual_cert_sha256="$(printf '%s\n' "$verify_out" | sed -n 's/^Signer #1 certificate SHA-256 digest: *\([0-9a-fA-F]*\).*/\1/p' | head -n1 | tr '[:upper:]' '[:lower:]')"
+          actual_cert_sha256="$(printf '%s\n' "$verify_out" | sed -n 's/.*certificate SHA-256 digest: *\([0-9a-fA-F]*\).*/\1/p' | head -n1 | tr '[:upper:]' '[:lower:]')"
           expected_sha256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           if [ -z "$actual_cert_sha256" ] || [ "$actual_cert_sha256" != "$expected_sha256" ]; then
             echo "::error::APK signing cert SHA256 mismatch: actual=$actual_cert_sha256 expected=$expected_sha256"
