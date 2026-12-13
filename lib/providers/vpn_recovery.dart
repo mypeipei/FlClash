@@ -1125,11 +1125,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       );
       final label = 'Same-stack restart $round/${_config.maxSameStackRestarts}';
       _recordLog('$label (stack=${_currentStack.name})');
-      if (await _restartAndWait(
-        opId,
-        stageLabel: label,
-        stackChanged: false,
-      )) {
+      if (await _restartAndWait(opId, stageLabel: label, stackChanged: false)) {
         return true;
       }
       if (_isCancelled(opId) || state.identityConflict) {

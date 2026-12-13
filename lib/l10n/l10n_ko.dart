@@ -4205,7 +4205,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnRecoveryAllowStackRotationDesc =>
-      '동일 스택 2회 재시작 실패 시 System, MIPS, Mixed 순으로 시도하며 실패 시 원래 스택으로 복원합니다.';
+      '동일 스택 재시작 실패 시 System, MIPS, Mixed 순으로 시도하며 실패 시 원래 스택으로 복원합니다.';
 
   @override
   String get vpnRecoveryStateDirectStable => 'Direct (안정적 IPv6)';

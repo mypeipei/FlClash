@@ -41,10 +41,10 @@ const _fastWinConfig = VpnRecoveryConfig(
   holePunchWait: Duration(milliseconds: 10),
   postRestartHolePunchWait: Duration(milliseconds: 10),
   holePunchPollInterval: Duration(milliseconds: 5),
-  directConfirmCount: 3,
-  directConfirmInterval: Duration(milliseconds: 5),
+  stabilityRequiredCount: 3,
+  stabilityProbeInterval: Duration(milliseconds: 5),
   stabilityObserveDuration: Duration(milliseconds: 10),
-  stabilityObserveInterval: Duration(milliseconds: 5),
+  stabilityObserveCheckInterval: Duration(milliseconds: 5),
   maxSameStackRestarts: 1,
   stackSyncDelay: Duration(milliseconds: 5),
   cooldownDuration: Duration(seconds: 60),
@@ -198,9 +198,7 @@ void main() {
 
   group('WindowsTailscaleRecoveryAdapter & VpnRecoveryNotifier', () {
     test('detects Direct, DERP, and Offline states on Windows', () async {
-      final directHarness = _createWindowsHarness(
-        fallbackPing: _winDirectPing,
-      );
+      final directHarness = _createWindowsHarness(fallbackPing: _winDirectPing);
       addTearDown(directHarness.container.dispose);
 
       final directResult = await directHarness.notifier.probeOnce();
@@ -345,14 +343,13 @@ void main() {
         );
         expect(harness.setup.updatedStacks, [
           TunStack.system,
-          TunStack.gvisor,
+          TunStack.mips,
           TunStack.mixed,
         ]);
         final state = harness.container.read(vpnRecoveryProvider);
         expect(state.phase, VpnRecoveryPhase.failedCooldown);
         expect(state.isInCooldown, isTrue);
 
-        // Cooldown blocks consecutive recovery immediately after failure.
         expect(await harness.notifier.startSmartRecovery(), isFalse);
       },
     );
@@ -360,50 +357,52 @@ void main() {
     test(
       'handles Core disconnect during Windows updateConfig safely',
       () async {
-      final harness = _createWindowsHarness(
-        initialStack: TunStack.mixed,
-        fallbackPing: _winDerpPing,
-      );
-      addTearDown(harness.container.dispose);
-      harness.setup.disconnectOnUpdate = true;
+        final harness = _createWindowsHarness(
+          initialStack: TunStack.mixed,
+          fallbackPing: _winDerpPing,
+        );
+        addTearDown(harness.container.dispose);
+        harness.setup.disconnectOnUpdate = true;
 
-      final recovered = await harness.notifier.startSmartRecovery();
-      expect(recovered, isFalse);
-      expect(
-        harness.container.read(patchClashConfigProvider).tun.stack,
-        TunStack.mixed,
-      );
-      expect(
-        harness.container.read(vpnRecoveryProvider).phase,
-        VpnRecoveryPhase.failedCooldown,
-      );
-    });
+        final recovered = await harness.notifier.startSmartRecovery();
+        expect(recovered, isFalse);
+        expect(
+          harness.container.read(patchClashConfigProvider).tun.stack,
+          TunStack.mixed,
+        );
+        expect(
+          harness.container.read(vpnRecoveryProvider).phase,
+          VpnRecoveryPhase.failedCooldown,
+        );
+      },
+    );
 
     test(
       'halts immediately on identity conflict with zero TUN rebuilds',
       () async {
-      final harness = _createWindowsHarness(
-        fallbackStatus: const TailscaleStatusResult(
-          available: true,
-          proxyName: 'ts-win',
-          started: true,
-          backendState: 'Running',
-          selfIps: [_winSelfIp],
-          health: ['Duplicate node key detected'],
-          identityConflict: true,
-          identityConflictReason: 'Duplicate node key detected',
-        ),
-      );
-      addTearDown(harness.container.dispose);
+        final harness = _createWindowsHarness(
+          fallbackStatus: const TailscaleStatusResult(
+            available: true,
+            proxyName: 'ts-win',
+            started: true,
+            backendState: 'Running',
+            selfIps: [_winSelfIp],
+            health: ['Duplicate node key detected'],
+            identityConflict: true,
+            identityConflictReason: 'Duplicate node key detected',
+          ),
+        );
+        addTearDown(harness.container.dispose);
 
-      final recovered = await harness.notifier.startSmartRecovery();
-      expect(recovered, isFalse);
-      expect(harness.setup.restartedStacks, isEmpty);
-      expect(harness.setup.updatedStacks, isEmpty);
-      final state = harness.container.read(vpnRecoveryProvider);
-      expect(state.identityConflict, isTrue);
-      expect(state.phase, VpnRecoveryPhase.haltedConflict);
-    });
+        final recovered = await harness.notifier.startSmartRecovery();
+        expect(recovered, isFalse);
+        expect(harness.setup.restartedStacks, isEmpty);
+        expect(harness.setup.updatedStacks, isEmpty);
+        final state = harness.container.read(vpnRecoveryProvider);
+        expect(state.identityConflict, isTrue);
+        expect(state.phase, VpnRecoveryPhase.identityConflict);
+      },
+    );
 
     test('ignores duplicate concurrent recovery trigger on Windows', () async {
       final harness = _createWindowsHarness(fallbackPing: _winDirectPing);

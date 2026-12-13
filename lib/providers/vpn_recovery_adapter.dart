@@ -7,6 +7,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -82,10 +83,9 @@ class WindowsTailscaleRecoveryAdapter
     implements TailscaleRecoveryPlatformAdapter {
   final HelperReadinessReader _readHelperReadiness;
 
-  WindowsTailscaleRecoveryAdapter({
-    HelperReadinessReader? readHelperReadiness,
-  }) : _readHelperReadiness =
-           readHelperReadiness ?? (() => helperClient.readiness());
+  WindowsTailscaleRecoveryAdapter({HelperReadinessReader? readHelperReadiness})
+    : _readHelperReadiness =
+          readHelperReadiness ?? (() => helperClient.readiness());
 
   @override
   String get platformName => 'windows';

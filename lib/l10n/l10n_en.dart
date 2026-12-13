@@ -4332,7 +4332,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnRecoveryAllowStackRotationDesc =>
-      'Try System, MIPS, and Mixed if 2 same-stack restarts fail; restores original stack on failure.';
+      'Try System, MIPS, and Mixed if same-stack restart fails; restores original stack on failure.';
 
   @override
   String get vpnRecoveryStateDirectStable => 'Direct (Stable IPv6)';

@@ -182,19 +182,16 @@ void main() {
     return container;
   }
 
-  test(
-    'production config defaults match Phase 6 tuned windows and limits',
-    () {
-      const defaults = VpnRecoveryConfig();
-      expect(defaults.holePunchWait, const Duration(seconds: 30));
-      expect(defaults.maxSameStackRestarts, 1);
-      expect(defaults.postRestartHolePunchWait, const Duration(seconds: 45));
-      expect(defaults.stabilityRequiredCount, 3);
-      expect(defaults.stabilityProbeInterval, const Duration(seconds: 2));
-      expect(defaults.stabilityObserveDuration, const Duration(seconds: 30));
-      expect(defaults.cooldownDuration, const Duration(seconds: 60));
-    },
-  );
+  test('production config defaults match Phase 6 tuned windows and limits', () {
+    const defaults = VpnRecoveryConfig();
+    expect(defaults.holePunchWait, const Duration(seconds: 30));
+    expect(defaults.maxSameStackRestarts, 1);
+    expect(defaults.postRestartHolePunchWait, const Duration(seconds: 45));
+    expect(defaults.stabilityRequiredCount, 3);
+    expect(defaults.stabilityProbeInterval, const Duration(seconds: 2));
+    expect(defaults.stabilityObserveDuration, const Duration(seconds: 30));
+    expect(defaults.cooldownDuration, const Duration(seconds: 60));
+  });
 
   test(
     'defaults allowStackRotation to true while preserving explicit user false',

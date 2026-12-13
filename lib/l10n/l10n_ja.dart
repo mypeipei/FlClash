@@ -4127,7 +4127,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnRecoveryAllowStackRotationDesc =>
-      '同一スタックで 2 回再起動しても失敗した場合に System、MIPS、Mixed を順に試し、失敗時は元のスタックに戻します。';
+      '同一スタックでの再起動に失敗した場合に System、MIPS、Mixed を順に試し、失敗時は元のスタックに戻します。';
 
   @override
   String get vpnRecoveryStateDirectStable => 'Direct（安定 IPv6）';

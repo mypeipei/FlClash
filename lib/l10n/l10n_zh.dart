@@ -4080,7 +4080,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnRecoveryAllowStackRotationDesc =>
-      '2 轮同栈重启失败后依次尝试 System、MIPS、Mixed，失败时自动恢复初始栈模式。';
+      '同栈重启失败后依次尝试 System、MIPS、Mixed，失败时自动恢复初始栈模式。';
 
   @override
   String get vpnRecoveryStateDirectStable => '直连（稳定 IPv6）';

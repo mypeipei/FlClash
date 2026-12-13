@@ -4330,7 +4330,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnRecoveryAllowStackRotationDesc =>
-      'Пробует System, MIPS и Mixed после 2 неудачных перезапусков; при неудаче возвращает исходный стек.';
+      'Пробует System, MIPS и Mixed после неудачного перезапуска; при неудаче возвращает исходный стек.';
 
   @override
   String get vpnRecoveryStateDirectStable => 'Direct (стабильный IPv6)';

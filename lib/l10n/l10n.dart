@@ -7611,7 +7611,7 @@ abstract class AppLocalizations {
   /// No description provided for @vpnRecoveryAllowStackRotationDesc.
   ///
   /// In en, this message translates to:
-  /// **'Try System, MIPS, and Mixed if 2 same-stack restarts fail; restores original stack on failure.'**
+  /// **'Try System, MIPS, and Mixed if same-stack restart fails; restores original stack on failure.'**
   String get vpnRecoveryAllowStackRotationDesc;
 
   /// No description provided for @vpnRecoveryStateDirectStable.
