@@ -66,11 +66,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            applicationIdSuffix = ".dev"
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-                applicationIdSuffix = ".dev"
             }
 
             proguardFiles(
@@ -84,6 +82,23 @@ android {
         // Unit tests live under android/tests/ instead of each module's src/test.
         getByName("test").java.setSrcDirs(listOf("../tests/app"))
         getByName("test").kotlin.setSrcDirs(listOf("../tests/app"))
+    }
+}
+
+tasks.matching { task ->
+    task.name.endsWith("Release") &&
+        (task.name.startsWith("assemble") ||
+            task.name.startsWith("bundle") ||
+            task.name.startsWith("package"))
+}.configureEach {
+    doFirst {
+        if (!hasReleaseSigning) {
+            throw GradleException(
+                "Android release signing is required: provide android/app/keystore.jks " +
+                    "and storePassword/keyAlias/keyPassword in android/local.properties. " +
+                    "Debug signing fallback is disabled.",
+            )
+        }
     }
 }
 

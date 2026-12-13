@@ -139,13 +139,108 @@ jobs:
           curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
 
+      - name: Setup Android Release Signing
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for var in KEYSTORE KEY_ALIAS STORE_PASSWORD KEY_PASSWORD EXPECTED_CERT_SHA256; do
+            if [ -z "${!var:-}" ]; then
+              echo "::error::Missing required Android signing secret: $var (debug signing fallback is disabled)"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE" | base64 --decode > android/app/keystore.jks
+          chmod 600 android/app/keystore.jks
+          {
+            echo "flutter.sdk=$FLUTTER_ROOT"
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/local.properties
+          chmod 600 android/local.properties
+          actual_ks_sha256="$(keytool -list -v -keystore android/app/keystore.jks -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD \
+            | sed -n 's/.*SHA256: *\([0-9A-Fa-f:]*\).*/\1/p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected_sha256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$actual_ks_sha256" ] || [ "$actual_ks_sha256" != "$expected_sha256" ]; then
+            echo "::error::Keystore certificate SHA256 mismatch before build"
+            exit 1
+          fi
+          echo "Verified Release keystore alias=$KEY_ALIAS cert_sha256=$actual_ks_sha256"
+
+      - name: Resolve monotonic Android build number
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="$(sed -n 's/^version: *\([^+]*\)+.*$/\1/p' pubspec.yaml)"
+          committed="$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml)"
+          build="$(date -u +%Y%m%d%H)"
+          if (( build <= ${committed:-0} )); then
+            build=$((committed + 1))
+          fi
+          sed "s/^version: .*/version: ${name}+${build}/" pubspec.yaml > pubspec.yaml.tmp
+          mv pubspec.yaml.tmp pubspec.yaml
+          echo "Resolved Android build version: ${name}+${build}"
+
       - name: Build Android ARM64 Release APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           dart tool/package.dart android --arch arm64 -v
+          git checkout -- pubspec.yaml
           ls -lh dist/
           sha256sum dist/*.apk
+
+      - name: Verify APK signing & upgrade compatibility
+        shell: bash
+        env:
+          EXPECTED_APP_ID: com.follow.clash.dev
+          MIN_VERSION_CODE: '2026112401'
+          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          apksigner="$build_tools/apksigner"
+          aapt2="$build_tools/aapt2"
+          apk="$(ls dist/*-android-arm64.apk | head -n1)"
+          if [ ! -f "$apk" ]; then
+            echo "::error::No ARM64 APK found in dist/"
+            exit 1
+          fi
+          verify_out="$("$apksigner" verify --verbose --print-certs "$apk")"
+          echo "$verify_out"
+          actual_cert_sha256="$(printf '%s\n' "$verify_out" | sed -n 's/^Signer #1 certificate SHA-256 digest: *\([0-9a-fA-F]*\).*/\1/p' | head -n1 | tr '[:upper:]' '[:lower:]')"
+          expected_sha256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$actual_cert_sha256" ] || [ "$actual_cert_sha256" != "$expected_sha256" ]; then
+            echo "::error::APK signing cert SHA256 mismatch: actual=$actual_cert_sha256 expected=$expected_sha256"
+            exit 1
+          fi
+          badging="$("$aapt2" dump badging "$apk" | head -n1)"
+          echo "$badging"
+          actual_pkg="$(printf '%s\n' "$badging" | sed -n "s/.*name='\([^']*\)'.*/\1/p")"
+          actual_vc="$(printf '%s\n' "$badging" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+          if [ "$actual_pkg" != "$EXPECTED_APP_ID" ]; then
+            echo "::error::Unexpected applicationId: actual=$actual_pkg expected=$EXPECTED_APP_ID"
+            exit 1
+          fi
+          if [ -z "$actual_vc" ] || (( actual_vc < MIN_VERSION_CODE )); then
+            echo "::error::versionCode regression: actual=$actual_vc min=$MIN_VERSION_CODE"
+            exit 1
+          fi
+          echo "APK verification PASSED: appId=$actual_pkg versionCode=$actual_vc cert_sha256=$actual_cert_sha256"
+
+      - name: Cleanup Android signing files
+        if: always()
+        shell: bash
+        run: |
+          rm -f android/app/keystore.jks android/local.properties
+          git checkout -- pubspec.yaml || true
 
       - name: Upload ARM64 APK artifact
         uses: actions/upload-artifact@v4
