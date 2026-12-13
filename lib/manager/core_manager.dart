@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
@@ -93,11 +94,34 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
         _syncLogStream();
+        if (system.isWindows && ref.read(isStartProvider)) {
+          unawaited(ref.read(vpnRecoveryProvider.notifier).onVpnStarted());
+        }
       }
       if (prev == CoreStatus.connected && next != CoreStatus.connected) {
         ref.read(requestsProvider.notifier).closeAll();
       }
     }, fireImmediately: true);
+    if (system.isWindows) {
+      ref.listenManual(isStartProvider, (prev, next) {
+        if (prev == false &&
+            next &&
+            ref.read(coreStatusProvider) == CoreStatus.connected) {
+          unawaited(ref.read(vpnRecoveryProvider.notifier).onVpnStarted());
+        }
+      });
+      ref.listenManual(
+        patchClashConfigProvider.select((state) => state.tun.enable),
+        (prev, next) {
+          if (prev == false &&
+              next &&
+              ref.read(isStartProvider) &&
+              ref.read(coreStatusProvider) == CoreStatus.connected) {
+            unawaited(ref.read(vpnRecoveryProvider.notifier).onVpnStarted());
+          }
+        },
+      );
+    }
   }
 
   void _syncLogStream() {

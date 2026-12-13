@@ -7,6 +7,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/vpn_recovery_adapter.dart';
 import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -215,6 +216,9 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   VpnRecoveryConfig get _config => ref.read(vpnRecoveryConfigProvider);
 
   TunStack get _currentStack => ref.read(patchClashConfigProvider).tun.stack;
+
+  TailscaleRecoveryPlatformAdapter get _adapter =>
+      ref.read(tailscaleRecoveryAdapterProvider);
 
   @override
   VpnRecoveryState build() {
@@ -436,7 +440,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   }
 
   Future<TailscaleLinkState> _probeSingleSample(int opId) async {
-    if (!ref.read(isStartProvider)) {
+    if (!_adapter.isTunnelActive(ref)) {
       state = state.copyWith(
         linkState: TailscaleLinkState.offline,
         endpoint: '',
@@ -675,7 +679,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       if (_isCancelled(opId)) {
         return false;
       }
-      if (ref.read(isStartProvider)) {
+      if (_adapter.isTunnelActive(ref)) {
         try {
           final status = await fetchStatus();
           if (_isCancelled(opId)) {
@@ -879,16 +883,23 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     return false;
   }
 
-  Future<bool> _restartAndWait(int opId, {required String stageLabel}) async {
-    final restarted = await ref
-        .read(setupActionProvider.notifier)
-        .restartVpnRounds(rounds: 1, allowDuringRecovery: true);
+  Future<bool> _restartAndWait(
+    int opId, {
+    required String stageLabel,
+    required bool stackChanged,
+  }) async {
+    final restarted = await _adapter.restartTunnel(
+      ref,
+      targetStack: _currentStack,
+      stackChanged: stackChanged,
+    );
     if (_isCancelled(opId)) {
       return false;
     }
     if (!restarted) {
       _recordLog(
-        '$stageLabel: VPN restart failed (stack=${_currentStack.name})',
+        '$stageLabel: tunnel restart failed '
+        '(platform=${_adapter.platformName}, stack=${_currentStack.name})',
         level: LogLevel.error,
       );
       return false;
@@ -920,7 +931,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     if (_busy || ref.read(setupActionProvider.notifier).isVpnRestartInFlight) {
       return false;
     }
-    if (!ref.read(isStartProvider)) {
+    if (!_adapter.isTunnelActive(ref)) {
       return false;
     }
     _busy = true;
@@ -999,6 +1010,23 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         return false;
       }
 
+      final precheck = await _adapter.checkRecoveryPreconditions(ref);
+      if (_isCancelled(opId)) {
+        return false;
+      }
+      if (!precheck.canRecover) {
+        final reason = precheck.reason ?? 'Recovery preconditions not met';
+        _recordLog(
+          'Auto-recovery skipped (${_adapter.platformName}): $reason',
+          level: LogLevel.warning,
+        );
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: reason,
+        );
+        return false;
+      }
+
       return await _runRecoveryStages(opId);
     } catch (error) {
       final message = compactError(error);
@@ -1031,11 +1059,14 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       );
       return false;
     }
-    if (!ref.read(isStartProvider)) {
+    final precheck = await _adapter.checkRecoveryPreconditions(ref);
+    if (!precheck.canRecover) {
+      final reason = precheck.reason ?? 'Recovery preconditions not met';
       _recordLog(
-        'Smart recovery skipped: VPN is not running',
+        'Smart recovery skipped (${_adapter.platformName}): $reason',
         level: LogLevel.warning,
       );
+      state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
       return false;
     }
 
@@ -1094,7 +1125,11 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       );
       final label = 'Same-stack restart $round/${_config.maxSameStackRestarts}';
       _recordLog('$label (stack=${_currentStack.name})');
-      if (await _restartAndWait(opId, stageLabel: label)) {
+      if (await _restartAndWait(
+        opId,
+        stageLabel: label,
+        stackChanged: false,
+      )) {
         return true;
       }
       if (_isCancelled(opId) || state.identityConflict) {
@@ -1118,7 +1153,11 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
           await _restoreInitialStack(initialStack);
           return false;
         }
-        if (await _restartAndWait(opId, stageLabel: label)) {
+        if (await _restartAndWait(
+          opId,
+          stageLabel: label,
+          stackChanged: true,
+        )) {
           return true;
         }
         if (_isCancelled(opId) || state.identityConflict) {
@@ -1162,10 +1201,12 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     if (_config.stackSyncDelay > Duration.zero) {
       await Future<void>.delayed(_config.stackSyncDelay);
     }
-    if (ref.mounted && ref.read(isStartProvider)) {
-      await ref
-          .read(setupActionProvider.notifier)
-          .restartVpnRounds(rounds: 1, allowDuringRecovery: true);
+    if (ref.mounted && _adapter.isTunnelActive(ref)) {
+      await _adapter.restartTunnel(
+        ref,
+        targetStack: initialStack,
+        stackChanged: true,
+      );
     }
   }
 }

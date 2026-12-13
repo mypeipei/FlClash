@@ -677,6 +677,15 @@ class NetworkListView extends StatelessWidget {
           isLinux: system.isLinux,
           isWindows: system.isWindows,
         ),
+        if (system.isWindows)
+          generateSection(
+            items: [
+              ListItem.open(
+                title: Text(context.appLocalizations.vpnRecoveryPanel),
+                widget: const VpnRecoveryView(),
+              ),
+            ],
+          ),
         generateSection(
           title: context.appLocalizations.outbound,
           items: outboundItems(

@@ -184,6 +184,7 @@ class _DesktopDashboard extends StatelessWidget {
               ]
             : const [(2, VpnTile())];
         final half = columns ~/ 2;
+        final showTailscale = platform == SupportPlatform.Windows;
         final summaries = row([
           (half, const ConnectionStatsCard()),
           (half, const ProxyGroupsSummaryCard()),
@@ -219,6 +220,11 @@ class _DesktopDashboard extends StatelessWidget {
                   middleHeight,
                   row(const [(1, ServiceStatusCard()), (1, MemoryInfo())]),
                 ),
+                if (showTailscale)
+                  sized(
+                    summaryHeight,
+                    const RepaintBoundary(child: TailscaleStatusCard()),
+                  ),
                 sized(summaryHeight, summaries),
               ],
             ),
@@ -251,13 +257,19 @@ class _DesktopDashboard extends StatelessWidget {
               (1, const MemoryInfo()),
             ]),
           ),
+          if (showTailscale)
+            sized(
+              summaryHeight,
+              const RepaintBoundary(child: TailscaleStatusCard()),
+            ),
         ];
         final rowsHeight =
             padding.vertical +
             topHeight +
             controlHeight +
             middleHeight +
-            gap * 3;
+            gap * 3 +
+            (showTailscale ? summaryHeight + gap : 0);
         final tablesFit = constraints.maxHeight >= rowsHeight + tablesHeight;
         final fills = constraints.maxHeight >= rowsHeight + summaryHeight;
         return SingleChildScrollView(

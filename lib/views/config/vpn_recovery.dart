@@ -97,8 +97,10 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
                     ? () => unawaited(notifier.startSmartRecovery())
                     : null,
               ),
-              const VpnRestartItem(rounds: 1),
-              const VpnRestartItem(rounds: 2),
+              if (system.isAndroid) ...const [
+                VpnRestartItem(rounds: 1),
+                VpnRestartItem(rounds: 2),
+              ],
             ],
           ),
           generateSection(
