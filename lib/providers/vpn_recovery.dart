@@ -14,8 +14,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 typedef AuthUrlLauncher = Future<bool> Function(Uri uri);
 
+Future<bool> _defaultOpenAuthUrl(Uri uri) {
+  return launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
 final tailscaleAuthUrlLauncherProvider = Provider<AuthUrlLauncher>(
-  (_) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+  (_) => _defaultOpenAuthUrl,
 );
 
 const _savedPeerPrefKey = 'tailscale_direct_last_peer_ip';
