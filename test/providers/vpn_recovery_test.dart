@@ -7,6 +7,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/vpn_recovery.dart';
+import 'package:fl_clash/providers/vpn_recovery_adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -169,6 +170,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         vpnRecoveryConfigProvider.overrideWithValue(_fastConfig),
+        tailscaleRecoveryAdapterProvider.overrideWithValue(
+          const AndroidTailscaleRecoveryAdapter(),
+        ),
         vpnRecoveryProvider.overrideWith(() => recovery),
         setupActionProvider.overrideWith(() => setup),
       ],
