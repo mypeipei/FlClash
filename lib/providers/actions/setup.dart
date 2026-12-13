@@ -550,7 +550,6 @@ class SetupAction extends _$SetupAction {
     _core.resetTraffic();
   }
 
-  @visibleForTesting
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
       final patchConfig = ref.read(patchClashConfigProvider);

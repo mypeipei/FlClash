@@ -333,7 +333,9 @@ void main() {
         setup: setup,
         initialStack: TunStack.mixed,
       );
-      container.read(vpnRecoveryProvider.notifier).setAllowStackRotation(true);
+      await container
+          .read(vpnRecoveryProvider.notifier)
+          .setAllowStackRotation(true);
 
       final ok = await container
           .read(vpnRecoveryProvider.notifier)
@@ -372,7 +374,9 @@ void main() {
         setup: setup,
         initialStack: TunStack.mixed,
       );
-      container.read(vpnRecoveryProvider.notifier).setAllowStackRotation(true);
+      await container
+          .read(vpnRecoveryProvider.notifier)
+          .setAllowStackRotation(true);
 
       final ok = await container
           .read(vpnRecoveryProvider.notifier)

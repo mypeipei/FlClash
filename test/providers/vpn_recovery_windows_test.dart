@@ -7,7 +7,6 @@ import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:fl_clash/providers/vpn_recovery_adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
