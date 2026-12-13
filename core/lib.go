@@ -341,6 +341,7 @@ func StopTun() {
 	if isRunning.Load() {
 		handleStopListener()
 	}
+	dns.FlushCacheWithDefaultResolver()
 }
 
 func StartListener() {
