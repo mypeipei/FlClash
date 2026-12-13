@@ -1270,5 +1270,17 @@
   "vpnRecoveryAuthPrompt": "Abre el enlace de autorización en tu navegador para iniciar sesión.",
   "vpnRecoveryOpenBrowser": "Abrir en el navegador",
   "vpnRecoveryCopyAuthLink": "Copiar enlace de autorización",
-  "vpnRecoveryAuthLinkCopied": "Enlace de autorización copiado"
+  "vpnRecoveryAuthLinkCopied": "Enlace de autorización copiado",
+  "vpnRecoveryIpv6EnvTitle": "Entorno de red IPv6",
+  "vpnRecoveryIpv6Available": "IPv6 disponible",
+  "vpnRecoveryIpv6Disabled": "IPv6 deshabilitado",
+  "vpnRecoveryIpv6NoPublic": "Sin IPv6 pública",
+  "vpnRecoveryIpv6NoRoute": "Sin ruta predeterminada IPv6",
+  "vpnRecoveryIpv6UdpFailed": "IPv6/UDP inaccesible",
+  "vpnRecoveryIpv6Timeout": "Tiempo de espera IPv6 agotado",
+  "vpnRecoveryIpv6Unknown": "Estado IPv6 desconocido",
+  "vpnRecoveryIpv6Refresh": "Volver a comprobar IPv6",
+  "vpnRecoveryIpv6FallbackHint": "IPv6 no disponible: IPv4 puede usar DERP por NAT; IPv4 P2P sigue permitido.",
+  "vpnRecoveryIpv6GuideAndroid": "Guía Android: Activa IPv6 en tu router Wi-Fi o configura el APN móvil en IPv4/IPv6.",
+  "vpnRecoveryIpv6GuideWindows": "Guía Windows: Habilita TCP/IPv6 en el adaptador físico y en el router."
 }

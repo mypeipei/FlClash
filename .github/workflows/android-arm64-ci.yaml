@@ -103,6 +103,7 @@ jobs:
             test/providers/vpn_recovery_test.dart \
             test/providers/vpn_recovery_windows_test.dart \
             test/providers/tailscale_auth_test.dart \
+            test/providers/ipv6_environment_test.dart \
             test/views/dashboard/tailscale_status_card_test.dart \
             test/manager/vpn_manager_test.dart \
             test/l10n \

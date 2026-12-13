@@ -73,8 +73,9 @@ const (
 	probeOutboundIPMethod CoreMethod = "probe.outboundIp"
 	probeServicesMethod   CoreMethod = "probe.services"
 
-	tailscaleStatusMethod CoreMethod = "tailscale.status"
-	tailscalePingMethod   CoreMethod = "tailscale.ping"
+	tailscaleStatusMethod  CoreMethod = "tailscale.status"
+	tailscalePingMethod    CoreMethod = "tailscale.ping"
+	networkIPv6CheckMethod CoreMethod = "network.ipv6Check"
 
 	mitmCertificateMethod         CoreMethod = "mitm.certificate"
 	mitmGenerateCertificateMethod CoreMethod = "mitm.generateCertificate"

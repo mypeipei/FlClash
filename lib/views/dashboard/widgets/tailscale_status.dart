@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/ipv6_environment.dart';
 import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/vpn_recovery.dart';
@@ -44,6 +45,8 @@ class TailscaleStatusCard extends ConsumerWidget {
     final detailParts = <String>[
       peerLabel,
       currentStack.name,
+      if (state.ipv6Env.status != Ipv6EnvironmentStatus.unknown)
+        _ipv6EnvLabel(appLocalizations, state.ipv6Env.status),
       if (state.latencyMs case final ms?) '${ms.toStringAsFixed(1)} ms',
       if (state.endpoint.isNotEmpty)
         state.endpoint
@@ -154,6 +157,17 @@ class TailscaleStatusCard extends ConsumerWidget {
       TailscaleLinkState.unknown => colorScheme.onSurfaceVariant,
     };
   }
+
+  String _ipv6EnvLabel(AppLocalizations l, Ipv6EnvironmentStatus status) =>
+      switch (status) {
+        Ipv6EnvironmentStatus.available => l.vpnRecoveryIpv6Available,
+        Ipv6EnvironmentStatus.ipv6Disabled => l.vpnRecoveryIpv6Disabled,
+        Ipv6EnvironmentStatus.noPublicAddress => l.vpnRecoveryIpv6NoPublic,
+        Ipv6EnvironmentStatus.noDefaultRoute => l.vpnRecoveryIpv6NoRoute,
+        Ipv6EnvironmentStatus.udpUnreachable => l.vpnRecoveryIpv6UdpFailed,
+        Ipv6EnvironmentStatus.timeout => l.vpnRecoveryIpv6Timeout,
+        Ipv6EnvironmentStatus.unknown => l.vpnRecoveryIpv6Unknown,
+      };
 
   String _linkStateLabel(AppLocalizations l, TailscaleLinkState linkState) =>
       switch (linkState) {

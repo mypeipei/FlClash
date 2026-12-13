@@ -102,6 +102,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref.read(requestsProvider.notifier).closeAll();
       }
     }, fireImmediately: true);
+    if (system.isAndroid || system.isWindows) {
+      ref.listenManual(appVisibleProvider, (prev, next) {
+        if (prev == false && next) {
+          unawaited(ref.read(vpnRecoveryProvider.notifier).onAppResumed());
+        }
+      });
+    }
     if (system.isDesktop) {
       ref.listenManual(isStartProvider, (prev, next) {
         if (prev == false &&

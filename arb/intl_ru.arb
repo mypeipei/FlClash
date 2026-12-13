@@ -1270,5 +1270,17 @@
   "vpnRecoveryAuthPrompt": "Откройте ссылку авторизации в браузере для входа.",
   "vpnRecoveryOpenBrowser": "Открыть в браузере",
   "vpnRecoveryCopyAuthLink": "Копировать ссылку авторизации",
-  "vpnRecoveryAuthLinkCopied": "Ссылка авторизации скопирована"
+  "vpnRecoveryAuthLinkCopied": "Ссылка авторизации скопирована",
+  "vpnRecoveryIpv6EnvTitle": "Сетевая среда IPv6",
+  "vpnRecoveryIpv6Available": "IPv6 доступен",
+  "vpnRecoveryIpv6Disabled": "IPv6 отключён",
+  "vpnRecoveryIpv6NoPublic": "Нет публичного IPv6",
+  "vpnRecoveryIpv6NoRoute": "Нет маршрута IPv6 по умолчанию",
+  "vpnRecoveryIpv6UdpFailed": "IPv6/UDP недоступен",
+  "vpnRecoveryIpv6Timeout": "Тайм-аут проверки IPv6",
+  "vpnRecoveryIpv6Unknown": "Статус IPv6 неизвестен",
+  "vpnRecoveryIpv6Refresh": "Повторить проверку IPv6",
+  "vpnRecoveryIpv6FallbackHint": "IPv6 недоступен: IPv4 может перейти на DERP из-за NAT; IPv4 P2P по-прежнему разрешён.",
+  "vpnRecoveryIpv6GuideAndroid": "Android: включите IPv6 на Wi-Fi роутере или выберите IPv4/IPv6 в настройках APN.",
+  "vpnRecoveryIpv6GuideWindows": "Windows: включите TCP/IPv6 в свойствах физического адаптера и на роутере."
 }

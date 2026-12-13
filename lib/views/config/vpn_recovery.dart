@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/ipv6_environment.dart';
 import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -91,6 +92,37 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
                 ),
               ],
             ),
+          generateSection(
+            title: appLocalizations.vpnRecoveryIpv6EnvTitle,
+            items: [
+              ListItem(
+                title: Text(
+                  _ipv6EnvLabel(appLocalizations, state.ipv6Env.status),
+                ),
+                subtitle: Text(_ipv6EnvDetail(appLocalizations, state.ipv6Env)),
+                trailing: state.isCheckingIpv6
+                    ? const RepaintBoundary(child: ActivityIndicator(size: 24))
+                    : null,
+              ),
+              if (state.ipv6Env.status.isConfirmedUnavailable) ...[
+                ListItem(
+                  title: Text(appLocalizations.vpnRecoveryIpv6FallbackHint),
+                  subtitle: Text(
+                    system.isWindows
+                        ? appLocalizations.vpnRecoveryIpv6GuideWindows
+                        : appLocalizations.vpnRecoveryIpv6GuideAndroid,
+                  ),
+                ),
+              ],
+              ListItem(
+                title: Text(appLocalizations.vpnRecoveryIpv6Refresh),
+                onTap: !state.isCheckingIpv6
+                    ? () =>
+                          unawaited(notifier.checkIpv6Environment(force: true))
+                    : null,
+              ),
+            ],
+          ),
           generateSection(
             title: appLocalizations.vpnRecoveryStatus,
             items: [
@@ -193,6 +225,28 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
   void _copyAuthLink(AppLocalizations l, String url) {
     unawaited(Clipboard.setData(ClipboardData(text: url)));
     dialogs.showBanner(l.vpnRecoveryAuthLinkCopied, level: BannerLevel.info);
+  }
+
+  String _ipv6EnvLabel(AppLocalizations l, Ipv6EnvironmentStatus status) =>
+      switch (status) {
+        Ipv6EnvironmentStatus.available => l.vpnRecoveryIpv6Available,
+        Ipv6EnvironmentStatus.ipv6Disabled => l.vpnRecoveryIpv6Disabled,
+        Ipv6EnvironmentStatus.noPublicAddress => l.vpnRecoveryIpv6NoPublic,
+        Ipv6EnvironmentStatus.noDefaultRoute => l.vpnRecoveryIpv6NoRoute,
+        Ipv6EnvironmentStatus.udpUnreachable => l.vpnRecoveryIpv6UdpFailed,
+        Ipv6EnvironmentStatus.timeout => l.vpnRecoveryIpv6Timeout,
+        Ipv6EnvironmentStatus.unknown => l.vpnRecoveryIpv6Unknown,
+      };
+
+  String _ipv6EnvDetail(AppLocalizations l, Ipv6EnvironmentResult env) {
+    final parts = <String>[
+      if (env.physicalInterfaces.isNotEmpty)
+        env.physicalInterfaces.take(2).join(', '),
+      if (env.publicAddresses.isNotEmpty) env.publicAddresses.first,
+      if (env.latencyMs case final ms?) '${ms.toStringAsFixed(1)} ms',
+      if (env.publicAddresses.isEmpty && env.detail.isNotEmpty) env.detail,
+    ];
+    return parts.isEmpty ? l.vpnRecoveryIpv6Unknown : parts.join(' · ');
   }
 
   String _linkStateLabel(AppLocalizations l, TailscaleLinkState linkState) =>

@@ -10,6 +10,7 @@ import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/manager/manager.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -139,6 +140,9 @@ class ApplicationState extends ConsumerState<Application> {
           ref.read(coreActionProvider.notifier).reportNetworkChange,
           duration: const Duration(milliseconds: 200),
         );
+      }
+      if (system.isAndroid || system.isWindows) {
+        unawaited(ref.read(vpnRecoveryProvider.notifier).onNetworkChanged());
       }
     }
     _preHasVpn = hasVpn;

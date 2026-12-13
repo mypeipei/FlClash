@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/ipv6_environment.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/tailscale.dart';
 
@@ -417,6 +418,15 @@ abstract class CoreHandlerInterface {
         'timeoutMs': timeoutMs,
         if (proxyName != null && proxyName.isNotEmpty) 'proxyName': proxyName,
       },
+      timeout: coreGuardFor(timeoutMs),
+    );
+  }
+
+  Future<Ipv6EnvironmentResult> checkIpv6Environment({int timeoutMs = 3000}) {
+    return _query(
+      CoreMethod.networkIpv6Check,
+      _model(Ipv6EnvironmentResult.fromJson),
+      arguments: {'timeoutMs': timeoutMs},
       timeout: coreGuardFor(timeoutMs),
     );
   }

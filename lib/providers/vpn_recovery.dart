@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/ipv6_environment.dart';
 import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -69,6 +70,8 @@ class VpnRecoveryConfig {
   final Duration cooldownDuration;
   final Duration authPollInterval;
   final Duration authPollTimeout;
+  final Duration ipv6DebounceDuration;
+  final int ipv6CheckTimeoutMs;
   final List<TunStack> stackRotationOrder;
 
   const VpnRecoveryConfig({
@@ -86,6 +89,8 @@ class VpnRecoveryConfig {
     this.cooldownDuration = const Duration(seconds: 60),
     this.authPollInterval = const Duration(seconds: 3),
     this.authPollTimeout = const Duration(seconds: 120),
+    this.ipv6DebounceDuration = const Duration(seconds: 2),
+    this.ipv6CheckTimeoutMs = 3000,
     this.stackRotationOrder = const [
       TunStack.system,
       TunStack.mips,
@@ -98,6 +103,8 @@ class VpnRecoveryConfig {
 class VpnRecoveryState {
   final VpnRecoveryPhase phase;
   final TailscaleLinkState linkState;
+  final Ipv6EnvironmentResult ipv6Env;
+  final bool isCheckingIpv6;
   final TailscaleAuthState authState;
   final String authUrl;
   final String backendState;
@@ -127,6 +134,8 @@ class VpnRecoveryState {
   const VpnRecoveryState({
     this.phase = VpnRecoveryPhase.idle,
     this.linkState = TailscaleLinkState.unknown,
+    this.ipv6Env = const Ipv6EnvironmentResult(),
+    this.isCheckingIpv6 = false,
     this.authState = TailscaleAuthState.unknown,
     this.authUrl = '',
     this.backendState = '',
@@ -178,6 +187,8 @@ class VpnRecoveryState {
   VpnRecoveryState copyWith({
     VpnRecoveryPhase? phase,
     TailscaleLinkState? linkState,
+    Ipv6EnvironmentResult? ipv6Env,
+    bool? isCheckingIpv6,
     TailscaleAuthState? authState,
     String? authUrl,
     String? backendState,
@@ -212,6 +223,8 @@ class VpnRecoveryState {
     return VpnRecoveryState(
       phase: phase ?? this.phase,
       linkState: linkState ?? this.linkState,
+      ipv6Env: ipv6Env ?? this.ipv6Env,
+      isCheckingIpv6: isCheckingIpv6 ?? this.isCheckingIpv6,
       authState: authState ?? this.authState,
       authUrl: authUrl ?? this.authUrl,
       backendState: backendState ?? this.backendState,
@@ -256,8 +269,11 @@ final vpnRecoveryConfigProvider = Provider<VpnRecoveryConfig>(
 class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   var _operationId = 0;
   var _authPollId = 0;
+  var _ipv6CheckId = 0;
   var _busy = false;
+  var _ipv6Checking = false;
   var _loadedPrefs = false;
+  DateTime? _lastIpv6CheckedAt;
   String? _lastOpenedAuthUrl;
 
   VpnRecoveryConfig get _config => ref.read(vpnRecoveryConfigProvider);
@@ -353,8 +369,104 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     } catch (_) {}
   }
 
+  @visibleForTesting
+  Future<Ipv6EnvironmentResult> fetchIpv6Environment() {
+    return ref
+        .read(coreHandlerProvider)
+        .checkIpv6Environment(timeoutMs: _config.ipv6CheckTimeoutMs);
+  }
+
+  void cancelIpv6Check() {
+    _ipv6CheckId++;
+    if (state.isCheckingIpv6) {
+      state = state.copyWith(isCheckingIpv6: false);
+    }
+  }
+
+  Future<Ipv6EnvironmentResult> checkIpv6Environment({
+    bool force = false,
+  }) async {
+    final now = DateTime.now();
+    if (!force &&
+        _lastIpv6CheckedAt != null &&
+        now.difference(_lastIpv6CheckedAt!) < _config.ipv6DebounceDuration &&
+        state.ipv6Env.status != Ipv6EnvironmentStatus.unknown) {
+      return state.ipv6Env;
+    }
+    if (_ipv6Checking && !force) {
+      return state.ipv6Env;
+    }
+    final checkId = ++_ipv6CheckId;
+    _ipv6Checking = true;
+    state = state.copyWith(isCheckingIpv6: true);
+    try {
+      final result = await fetchIpv6Environment();
+      if (!ref.mounted || _ipv6CheckId != checkId) {
+        return state.ipv6Env;
+      }
+      _lastIpv6CheckedAt = DateTime.now();
+      state = state.copyWith(ipv6Env: result, isCheckingIpv6: false);
+      _recordLog(
+        'IPv6 env check -> ${result.status.name} '
+        '(public=${result.hasPublicIpv6}, route=${result.hasDefaultRoute}, '
+        'udp=${result.udpReachable})',
+      );
+      return result;
+    } on TimeoutException {
+      if (!ref.mounted || _ipv6CheckId != checkId) {
+        return state.ipv6Env;
+      }
+      final result = Ipv6EnvironmentResult(
+        status: Ipv6EnvironmentStatus.timeout,
+        detail: 'IPv6 environment probe timed out',
+        checkedAt: DateTime.now(),
+      );
+      _lastIpv6CheckedAt = result.checkedAt;
+      state = state.copyWith(ipv6Env: result, isCheckingIpv6: false);
+      _recordLog('IPv6 env check -> timeout', level: LogLevel.warning);
+      return result;
+    } catch (error) {
+      if (!ref.mounted || _ipv6CheckId != checkId) {
+        return state.ipv6Env;
+      }
+      final result = Ipv6EnvironmentResult(
+        status: Ipv6EnvironmentStatus.unknown,
+        detail: compactError(error),
+        checkedAt: DateTime.now(),
+      );
+      state = state.copyWith(ipv6Env: result, isCheckingIpv6: false);
+      _recordLog(
+        'IPv6 env check -> unknown (${compactError(error)})',
+        level: LogLevel.warning,
+      );
+      return result;
+    } finally {
+      if (_ipv6CheckId == checkId) {
+        _ipv6Checking = false;
+      }
+    }
+  }
+
+  Future<void> onNetworkChanged() async {
+    if (!ref.mounted || !_adapter.isTunnelActive(ref)) {
+      return;
+    }
+    await checkIpv6Environment();
+    if (ref.mounted && !_busy && _adapter.isTunnelActive(ref)) {
+      await probeOnce();
+    }
+  }
+
+  Future<void> onAppResumed() async {
+    if (!ref.mounted || !_adapter.isTunnelActive(ref)) {
+      return;
+    }
+    await checkIpv6Environment();
+  }
+
   void cancelRecovery() {
     cancelAuthPolling();
+    cancelIpv6Check();
     if (!_busy) {
       return;
     }
@@ -370,9 +482,11 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   }
 
   void onVpnStopped() {
-    final hadWork = _busy || state.isPollingAuth;
+    final hadWork = _busy || state.isPollingAuth || state.isCheckingIpv6;
     _operationId++;
     _authPollId++;
+    _ipv6CheckId++;
+    _ipv6Checking = false;
     if (hadWork) {
       _recordLog(
         'VPN stopped: cancelled active recovery and auth polling',
@@ -381,11 +495,13 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     }
     if (hadWork ||
         state.linkState != TailscaleLinkState.offline ||
-        state.isPollingAuth) {
+        state.isPollingAuth ||
+        state.isCheckingIpv6) {
       state = state.copyWith(
         phase: VpnRecoveryPhase.idle,
         linkState: TailscaleLinkState.offline,
         isPollingAuth: false,
+        isCheckingIpv6: false,
         endpoint: '',
         derpRegionCode: '',
         derpRegionId: 0,
@@ -1248,9 +1364,35 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         return false;
       }
 
+      if (state.linkState == TailscaleLinkState.ipv4Direct) {
+        const reason = 'IPv4 Direct active; skipping unnecessary VPN restart';
+        _recordLog(reason);
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: reason,
+        );
+        return true;
+      }
+
       if (state.linkState == TailscaleLinkState.coreNotReady ||
           state.linkState == TailscaleLinkState.offline) {
         final reason = 'auto-check stopped (${state.linkState.name})';
+        _recordLog(reason, level: LogLevel.warning);
+        state = state.copyWith(
+          phase: VpnRecoveryPhase.idle,
+          stopReason: reason,
+        );
+        return false;
+      }
+
+      final ipv6Env = await checkIpv6Environment();
+      if (_isCancelled(opId)) {
+        return false;
+      }
+      if (ipv6Env.status.isConfirmedUnavailable) {
+        final reason =
+            'IPv6 unavailable (${ipv6Env.status.name}); '
+            'paused IPv6 recovery, allowing IPv4/DERP';
         _recordLog(reason, level: LogLevel.warning);
         state = state.copyWith(
           phase: VpnRecoveryPhase.idle,
@@ -1320,6 +1462,21 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     if (state.needsAuthorization) {
       const reason = 'Tailscale authorization required';
       _recordLog('Smart recovery skipped: $reason', level: LogLevel.warning);
+      state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
+      return false;
+    }
+    if (state.linkState == TailscaleLinkState.directStable ||
+        state.linkState == TailscaleLinkState.ipv4Direct) {
+      const reason = 'Direct link already active; skipping unnecessary restart';
+      _recordLog(reason);
+      state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
+      return true;
+    }
+    if (state.ipv6Env.status.isConfirmedUnavailable) {
+      final reason =
+          'IPv6 unavailable (${state.ipv6Env.status.name}); '
+          'paused IPv6 recovery, allowing IPv4/DERP';
+      _recordLog(reason, level: LogLevel.warning);
       state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
       return false;
     }

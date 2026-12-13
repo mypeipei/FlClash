@@ -55,6 +55,7 @@ enum CoreMethod {
   probeServices('probe.services'),
   tailscaleStatus('tailscale.status'),
   tailscalePing('tailscale.ping'),
+  networkIpv6Check('network.ipv6Check'),
   mitmCertificate('mitm.certificate'),
   mitmGenerateCertificate('mitm.generateCertificate'),
   mitmValidate('mitm.validate'),

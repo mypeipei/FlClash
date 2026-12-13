@@ -1270,5 +1270,17 @@
   "vpnRecoveryAuthPrompt": "请在浏览器打开授权链接完成登录，无需重启应用。",
   "vpnRecoveryOpenBrowser": "在浏览器中打开",
   "vpnRecoveryCopyAuthLink": "复制授权链接",
-  "vpnRecoveryAuthLinkCopied": "授权链接已复制"
+  "vpnRecoveryAuthLinkCopied": "授权链接已复制",
+  "vpnRecoveryIpv6EnvTitle": "IPv6 网络环境检测",
+  "vpnRecoveryIpv6Available": "IPv6 正常可用",
+  "vpnRecoveryIpv6Disabled": "系统 IPv6 已禁用",
+  "vpnRecoveryIpv6NoPublic": "无公网 IPv6 地址",
+  "vpnRecoveryIpv6NoRoute": "无 IPv6 默认路由",
+  "vpnRecoveryIpv6UdpFailed": "IPv6/UDP 连通失败",
+  "vpnRecoveryIpv6Timeout": "IPv6 检测超时",
+  "vpnRecoveryIpv6Unknown": "IPv6 状态未知",
+  "vpnRecoveryIpv6Refresh": "重新检测 IPv6 环境",
+  "vpnRecoveryIpv6FallbackHint": "当前 IPv6 不可用：IPv4 可能因 NAT 进入 DERP 中转，仍允许继续 IPv4 连接。",
+  "vpnRecoveryIpv6GuideAndroid": "Android 指南：请在路由器/Wi-Fi 开启 IPv6，或在手机 APN 设置中启用 IPv4/IPv6 协议。",
+  "vpnRecoveryIpv6GuideWindows": "Windows 指南：请在物理网卡属性勾选 Internet 协议版本 6 (TCP/IPv6) 并确认路由器已下发公网 IPv6。"
 }

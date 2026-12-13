@@ -1270,5 +1270,17 @@
   "vpnRecoveryAuthPrompt": "ブラウザで認証リンクを開いてサインインしてください。",
   "vpnRecoveryOpenBrowser": "ブラウザで開く",
   "vpnRecoveryCopyAuthLink": "認証リンクをコピー",
-  "vpnRecoveryAuthLinkCopied": "認証リンクをコピーしました"
+  "vpnRecoveryAuthLinkCopied": "認証リンクをコピーしました",
+  "vpnRecoveryIpv6EnvTitle": "IPv6 ネットワーク環境",
+  "vpnRecoveryIpv6Available": "IPv6 利用可能",
+  "vpnRecoveryIpv6Disabled": "IPv6 無効",
+  "vpnRecoveryIpv6NoPublic": "グローバル IPv6 なし",
+  "vpnRecoveryIpv6NoRoute": "IPv6 デフォルトルートなし",
+  "vpnRecoveryIpv6UdpFailed": "IPv6/UDP 接続失敗",
+  "vpnRecoveryIpv6Timeout": "IPv6 検出タイムアウト",
+  "vpnRecoveryIpv6Unknown": "IPv6 状態不明",
+  "vpnRecoveryIpv6Refresh": "IPv6 環境を再検出",
+  "vpnRecoveryIpv6FallbackHint": "IPv6 が利用できません：NAT により IPv4 は DERP 経由になる場合がありますが、IPv4 P2P 接続は継続可能です。",
+  "vpnRecoveryIpv6GuideAndroid": "Android ガイド：Wi-Fi ルーターで IPv6 を有効にするか、モバイル APN を IPv4/IPv6 に設定してください。",
+  "vpnRecoveryIpv6GuideWindows": "Windows ガイド：物理ネットワークアダプターで TCP/IPv6 を有効にし、ルーターの IPv6 配布を確認してください。"
 }
