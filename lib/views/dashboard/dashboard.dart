@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/vpn_recovery.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,7 +126,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 /// Four columns fill the window, the tables taking what the rows above them
 /// leave. A window too short for the tables, and every two column one, gets
 /// the summary cards instead, so no list scrolls inside a page that scrolls.
-class _DesktopDashboard extends StatelessWidget {
+class _DesktopDashboard extends ConsumerWidget {
   const _DesktopDashboard({
     required this.platform,
     required this.columns,
@@ -137,7 +138,15 @@ class _DesktopDashboard extends StatelessWidget {
   final double gap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final showTailscale = ref.watch(
+      vpnRecoveryProvider.select(
+        (state) =>
+            state.needsAuthorization ||
+            state.identityConflict ||
+            state.proxyName.isNotEmpty,
+      ),
+    );
     final density = DashboardDensityScope.of(context);
     final compact = density.isCompact;
     final scale = DashboardDensityScope.scaleOf(context);
@@ -184,7 +193,6 @@ class _DesktopDashboard extends StatelessWidget {
               ]
             : const [(2, VpnTile())];
         final half = columns ~/ 2;
-        final showTailscale = platform != SupportPlatform.Android;
         final summaries = row([
           (half, const ConnectionStatsCard()),
           (half, const ProxyGroupsSummaryCard()),

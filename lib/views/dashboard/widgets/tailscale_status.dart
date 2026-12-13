@@ -97,7 +97,7 @@ class TailscaleStatusCard extends ConsumerWidget {
               ],
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: mobile ? 10 : 6),
           Text(
             statusLabel,
             maxLines: 1,
@@ -106,7 +106,7 @@ class TailscaleStatusCard extends ConsumerWidget {
                 .of(context, emphasized: true)
                 .copyWith(color: statusColor),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: mobile ? 6 : 2),
           Text(
             detailLine,
             maxLines: 1,
