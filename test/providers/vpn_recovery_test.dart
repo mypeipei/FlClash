@@ -517,5 +517,65 @@ void main() {
         TailscaleLinkState.offline,
       );
     });
+
+    test(
+      'onVpnStopped cancels active recovery and blocks background VPN restart',
+      () async {
+        final setup = _FakeSetupAction();
+        final recovery = _ScriptedVpnRecoveryNotifier(fallbackPing: _derpPing);
+        final gate = Completer<TailscalePingResult>();
+        recovery.holdPing = gate;
+        final container = createContainer(recovery: recovery, setup: setup);
+
+        final running = container
+            .read(vpnRecoveryProvider.notifier)
+            .startSmartRecovery();
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+
+        container.read(runTimeProvider.notifier).value = null;
+        container.read(vpnRecoveryProvider.notifier).onVpnStopped();
+        recovery.holdPing = null;
+        gate.complete(_derpPing);
+
+        expect(await running, isFalse);
+        expect(setup.restartedStacks, isEmpty);
+        final state = container.read(vpnRecoveryProvider);
+        expect(state.phase, VpnRecoveryPhase.idle);
+        expect(state.linkState, TailscaleLinkState.offline);
+        expect(state.isPollingAuth, isFalse);
+        expect(state.stopReason, 'VPN stopped');
+      },
+    );
+
+    test(
+      'VPN stop reports offline on Wi-Fi switch and resumes cleanly on restart',
+      () async {
+        final setup = _FakeSetupAction();
+        final recovery = _ScriptedVpnRecoveryNotifier(
+          fallbackPing: _ipv6DirectPing,
+        );
+        final container = createContainer(recovery: recovery, setup: setup);
+
+        expect(
+          await container.read(vpnRecoveryProvider.notifier).onVpnStarted(),
+          isTrue,
+        );
+
+        container.read(runTimeProvider.notifier).value = null;
+        container.read(vpnRecoveryProvider.notifier).onVpnStopped();
+        expect(
+          await container.read(vpnRecoveryProvider.notifier).probeOnce(),
+          TailscaleLinkState.offline,
+        );
+        expect(setup.restartedStacks, isEmpty);
+
+        container.read(runTimeProvider.notifier).value = 2000;
+        expect(
+          await container.read(vpnRecoveryProvider.notifier).onVpnStarted(),
+          isTrue,
+        );
+        expect(setup.restartedStacks, isEmpty);
+      },
+    );
   });
 }

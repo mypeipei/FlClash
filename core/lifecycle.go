@@ -13,6 +13,7 @@ import (
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/constant/features"
+	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/listener"
 	"github.com/metacubex/mihomo/tunnel"
@@ -60,7 +61,9 @@ func handleStopListener() {
 	defer configMu.Unlock()
 	setRunning(false)
 	listener.StopListener()
+	handleResetConnections()
 	resolver.ResetConnection()
+	dns.FlushCacheWithDefaultResolver()
 	bumpRouteEpoch()
 }
 

@@ -38,6 +38,8 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     ref.listenManual(runningVpnOptionsProvider, (prev, next) {
       if (prev == null && next != null && ref.read(isStartProvider)) {
         unawaited(ref.read(vpnRecoveryProvider.notifier).onVpnStarted());
+      } else if (prev != null && next == null) {
+        ref.read(vpnRecoveryProvider.notifier).onVpnStopped();
       }
     });
   }

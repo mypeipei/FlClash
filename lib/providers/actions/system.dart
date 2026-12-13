@@ -44,6 +44,19 @@ class SystemAction extends _$SystemAction {
 
   @protected
   Future<void> cleanupExitResources(bool needSave) async {
+    ref.read(vpnRecoveryProvider.notifier).onVpnStopped();
+    if (system.isAndroid && ref.read(isStartProvider)) {
+      await ref
+          .read(setupActionProvider.notifier)
+          .setRunning(false)
+          .onError<Object>((error, stackTrace) {
+            commonPrint.log(
+              'Android VPN stop on exit failed: ${compactError(error)}',
+              logLevel: LogLevel.error,
+            );
+            return false;
+          });
+    }
     final saveOperation = needSave ? _savePreferencesSafely() : null;
     final tray = trayPort;
     if (tray != null) {

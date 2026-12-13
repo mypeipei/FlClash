@@ -354,6 +354,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   }
 
   void cancelRecovery() {
+    cancelAuthPolling();
     if (!_busy) {
       return;
     }
@@ -366,6 +367,32 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       phase: VpnRecoveryPhase.cancelled,
       stopReason: 'cancelled by user',
     );
+  }
+
+  void onVpnStopped() {
+    final hadWork = _busy || state.isPollingAuth;
+    _operationId++;
+    _authPollId++;
+    if (hadWork) {
+      _recordLog(
+        'VPN stopped: cancelled active recovery and auth polling',
+        level: LogLevel.warning,
+      );
+    }
+    if (hadWork ||
+        state.linkState != TailscaleLinkState.offline ||
+        state.isPollingAuth) {
+      state = state.copyWith(
+        phase: VpnRecoveryPhase.idle,
+        linkState: TailscaleLinkState.offline,
+        isPollingAuth: false,
+        endpoint: '',
+        derpRegionCode: '',
+        derpRegionId: 0,
+        clearLatency: true,
+        stopReason: hadWork ? 'VPN stopped' : state.stopReason,
+      );
+    }
   }
 
   void _recordLog(String message, {LogLevel level = LogLevel.info}) {

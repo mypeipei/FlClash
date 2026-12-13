@@ -188,3 +188,31 @@ func TestHandleTailscalePingClassifiesIPv6DirectAndDERP(t *testing.T) {
 		t.Fatalf("derp = %+v, want IsIPv6Endpoint=false and IsDirectCandidate=false", derp)
 	}
 }
+
+func TestHandleStopListenerStopsRunningWithoutDestroyingTailscaleIdentity(t *testing.T) {
+	node := newFakeTailscaleInspectorAdapter("ts-stop", "/data/tailscale")
+	node.status = outbound.TailscaleStatusSnapshot{
+		Started:      true,
+		BackendState: "Running",
+		StateDir:     "/data/tailscale",
+		SelfIPs:      []string{"100.100.168.78"},
+	}
+	tunnel.UpdateProxies(map[string]constant.Proxy{
+		"ts-stop": adapter.NewProxy(outbound.NewAutoCloseProxyAdapter(node)),
+	}, nil)
+	t.Cleanup(func() { tunnel.UpdateProxies(nil, nil) })
+
+	setRunning(true)
+	handleStopListener()
+	if isRunning.Load() {
+		t.Fatal("expected isRunning to be false after handleStopListener")
+	}
+
+	res, err := handleTailscaleStatus(TailscaleStatusParams{ProxyName: "ts-stop"})
+	if err != nil {
+		t.Fatalf("handleTailscaleStatus after stop error = %v", err)
+	}
+	if res.StateDir != "/data/tailscale" || len(res.SelfIPs) != 1 || res.SelfIPs[0] != "100.100.168.78" {
+		t.Fatalf("tailscale identity changed across stop: %+v", res)
+	}
+}
