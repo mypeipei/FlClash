@@ -304,31 +304,32 @@ void main() {
     test(
       'halts immediately if identity conflict appears during auth',
       () async {
-      final conflictStatus = const TailscaleStatusResult(
-        available: true,
-        proxyName: 'ts-main',
-        started: true,
-        backendState: 'Running',
-        authState: TailscaleAuthState.identityConflict,
-        identityConflict: true,
-        identityConflictReason: 'Duplicate node key detected',
-      );
-      final h = createHarness(
-        adapter: const AndroidTailscaleRecoveryAdapter(),
-        statuses: [_needsLoginStatus, conflictStatus],
-        fallbackStatus: conflictStatus,
-      );
+        const conflictStatus = TailscaleStatusResult(
+          available: true,
+          proxyName: 'ts-main',
+          started: true,
+          backendState: 'Running',
+          authState: TailscaleAuthState.identityConflict,
+          identityConflict: true,
+          identityConflictReason: 'Duplicate node key detected',
+        );
+        final h = createHarness(
+          adapter: const AndroidTailscaleRecoveryAdapter(),
+          statuses: [_needsLoginStatus, conflictStatus],
+          fallbackStatus: conflictStatus,
+        );
 
-      await h.notifier.probeOnce();
-      expect(await h.notifier.openAuthUrl(), isTrue);
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+        await h.notifier.probeOnce();
+        expect(await h.notifier.openAuthUrl(), isTrue);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
 
-      final state = h.container.read(vpnRecoveryProvider);
-      expect(state.identityConflict, isTrue);
-      expect(state.authState, TailscaleAuthState.identityConflict);
-      expect(state.phase, VpnRecoveryPhase.identityConflict);
-      expect(state.isPollingAuth, isFalse);
-      expect(h.setup.restartCalls, 0);
-    });
+        final state = h.container.read(vpnRecoveryProvider);
+        expect(state.identityConflict, isTrue);
+        expect(state.authState, TailscaleAuthState.identityConflict);
+        expect(state.phase, VpnRecoveryPhase.identityConflict);
+        expect(state.isPollingAuth, isFalse);
+        expect(h.setup.restartCalls, 0);
+      },
+    );
   });
 }

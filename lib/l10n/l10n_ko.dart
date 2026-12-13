@@ -4252,4 +4252,22 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get vpnRecoveryAutoOnVpnStartDesc =>
       '끄면 VPN 시작 시 상태만 확인하고 자동 복구를 실행하지 않습니다.';
+
+  @override
+  String get vpnRecoveryAuthRequired => 'Tailscale 로그인이 필요합니다';
+
+  @override
+  String get vpnRecoveryAuthorizing => 'Tailscale 인증 중...';
+
+  @override
+  String get vpnRecoveryAuthPrompt => '브라우저에서 인증 링크를 열어 로그인하세요.';
+
+  @override
+  String get vpnRecoveryOpenBrowser => '브라우저에서 열기';
+
+  @override
+  String get vpnRecoveryCopyAuthLink => '인증 링크 복사';
+
+  @override
+  String get vpnRecoveryAuthLinkCopied => '인증 링크가 복사되었습니다';
 }

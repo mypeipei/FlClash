@@ -4173,4 +4173,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnRecoveryAutoOnVpnStartDesc => 'オフの場合、VPN 起動時に状態確認のみ行い自動復旧しません。';
+
+  @override
+  String get vpnRecoveryAuthRequired => 'Tailscale のログインが必要です';
+
+  @override
+  String get vpnRecoveryAuthorizing => 'Tailscale を認証中...';
+
+  @override
+  String get vpnRecoveryAuthPrompt => 'ブラウザで認証リンクを開いてサインインしてください。';
+
+  @override
+  String get vpnRecoveryOpenBrowser => 'ブラウザで開く';
+
+  @override
+  String get vpnRecoveryCopyAuthLink => '認証リンクをコピー';
+
+  @override
+  String get vpnRecoveryAuthLinkCopied => '認証リンクをコピーしました';
 }

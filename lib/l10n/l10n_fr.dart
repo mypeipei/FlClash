@@ -4431,4 +4431,23 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get vpnRecoveryAutoOnVpnStartDesc =>
       'Désactivé : vérifie uniquement l’état au démarrage du VPN sans récupération auto.';
+
+  @override
+  String get vpnRecoveryAuthRequired => 'Connexion Tailscale requise';
+
+  @override
+  String get vpnRecoveryAuthorizing => 'Autorisation de Tailscale...';
+
+  @override
+  String get vpnRecoveryAuthPrompt =>
+      'Ouvrez le lien d\'autorisation dans votre navigateur pour vous connecter.';
+
+  @override
+  String get vpnRecoveryOpenBrowser => 'Ouvrir dans le navigateur';
+
+  @override
+  String get vpnRecoveryCopyAuthLink => 'Copier le lien d\'autorisation';
+
+  @override
+  String get vpnRecoveryAuthLinkCopied => 'Lien d\'autorisation copié';
 }

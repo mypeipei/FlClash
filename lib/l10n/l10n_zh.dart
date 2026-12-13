@@ -4126,4 +4126,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnRecoveryAutoOnVpnStartDesc => '关闭时仅在 VPN 启动后检测链路状态，不自动触发恢复。';
+
+  @override
+  String get vpnRecoveryAuthRequired => 'Tailscale 需要登录授权';
+
+  @override
+  String get vpnRecoveryAuthorizing => 'Tailscale 授权中...';
+
+  @override
+  String get vpnRecoveryAuthPrompt => '请在浏览器打开授权链接完成登录，无需重启应用。';
+
+  @override
+  String get vpnRecoveryOpenBrowser => '在浏览器中打开';
+
+  @override
+  String get vpnRecoveryCopyAuthLink => '复制授权链接';
+
+  @override
+  String get vpnRecoveryAuthLinkCopied => '授权链接已复制';
 }

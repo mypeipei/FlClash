@@ -15,8 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 typedef AuthUrlLauncher = Future<bool> Function(Uri uri);
 
 final tailscaleAuthUrlLauncherProvider = Provider<AuthUrlLauncher>(
-  (_) =>
-      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+  (_) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
 
 const _savedPeerPrefKey = 'tailscale_direct_last_peer_ip';
@@ -1231,10 +1230,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
 
       if (state.needsAuthorization) {
       const reason = 'Tailscale authorization required';
-      _recordLog(
-        'Smart recovery skipped: $reason',
-        level: LogLevel.warning,
-      );
+      _recordLog('Smart recovery skipped: $reason', level: LogLevel.warning);
       state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
       return false;
     }
@@ -1289,10 +1285,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     }
     if (state.needsAuthorization) {
       const reason = 'Tailscale authorization required';
-      _recordLog(
-        'Smart recovery skipped: $reason',
-        level: LogLevel.warning,
-      );
+      _recordLog('Smart recovery skipped: $reason', level: LogLevel.warning);
       state = state.copyWith(phase: VpnRecoveryPhase.idle, stopReason: reason);
       return false;
     }

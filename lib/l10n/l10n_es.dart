@@ -4428,4 +4428,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get vpnRecoveryAutoOnVpnStartDesc =>
       'Si está desactivado, solo comprueba el estado al iniciar VPN sin recuperación automática.';
+
+  @override
+  String get vpnRecoveryAuthRequired =>
+      'Se requiere inicio de sesión en Tailscale';
+
+  @override
+  String get vpnRecoveryAuthorizing => 'Autorizando Tailscale...';
+
+  @override
+  String get vpnRecoveryAuthPrompt =>
+      'Abre el enlace de autorización en tu navegador para iniciar sesión.';
+
+  @override
+  String get vpnRecoveryOpenBrowser => 'Abrir en el navegador';
+
+  @override
+  String get vpnRecoveryCopyAuthLink => 'Copiar enlace de autorización';
+
+  @override
+  String get vpnRecoveryAuthLinkCopied => 'Enlace de autorización copiado';
 }

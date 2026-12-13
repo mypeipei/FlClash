@@ -4378,4 +4378,23 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get vpnRecoveryAutoOnVpnStartDesc =>
       'При выключении выполняется только проверка состояния без автовосстановления.';
+
+  @override
+  String get vpnRecoveryAuthRequired => 'Требуется вход в Tailscale';
+
+  @override
+  String get vpnRecoveryAuthorizing => 'Авторизация Tailscale...';
+
+  @override
+  String get vpnRecoveryAuthPrompt =>
+      'Откройте ссылку авторизации в браузере для входа.';
+
+  @override
+  String get vpnRecoveryOpenBrowser => 'Открыть в браузере';
+
+  @override
+  String get vpnRecoveryCopyAuthLink => 'Копировать ссылку авторизации';
+
+  @override
+  String get vpnRecoveryAuthLinkCopied => 'Ссылка авторизации скопирована';
 }

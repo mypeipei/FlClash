@@ -7703,6 +7703,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When off, only checks status on VPN start without auto-recovery.'**
   String get vpnRecoveryAutoOnVpnStartDesc;
+
+  /// No description provided for @vpnRecoveryAuthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale login required'**
+  String get vpnRecoveryAuthRequired;
+
+  /// No description provided for @vpnRecoveryAuthorizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorizing Tailscale...'**
+  String get vpnRecoveryAuthorizing;
+
+  /// No description provided for @vpnRecoveryAuthPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the authorization link in your browser to sign in.'**
+  String get vpnRecoveryAuthPrompt;
+
+  /// No description provided for @vpnRecoveryOpenBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get vpnRecoveryOpenBrowser;
+
+  /// No description provided for @vpnRecoveryCopyAuthLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy auth link'**
+  String get vpnRecoveryCopyAuthLink;
+
+  /// No description provided for @vpnRecoveryAuthLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization link copied'**
+  String get vpnRecoveryAuthLinkCopied;
 }
 
 class _AppLocalizationsDelegate
