@@ -1249,7 +1249,7 @@
   "vpnRecoveryStart": "スマート復旧を開始",
   "vpnRecoveryCancel": "復旧をキャンセル",
   "vpnRecoveryAllowStackRotation": "スタック切替を許可（詳細）",
-  "vpnRecoveryAllowStackRotationDesc": "同一スタックで 2 回再起動しても失敗した場合に System、MIPS、Mixed を順に試し、失敗時は元のスタックに戻します。",
+  "vpnRecoveryAllowStackRotationDesc": "同一スタックでの再起動に失敗した場合に System、MIPS、Mixed を順に試し、失敗時は元のスタックに戻します。",
   "vpnRecoveryStateDirectStable": "Direct（安定 IPv6）",
   "vpnRecoveryStateDirectCandidate": "Direct（安定確認中）",
   "vpnRecoveryStateDerp": "DERP リレー",

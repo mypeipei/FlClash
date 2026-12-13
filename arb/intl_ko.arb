@@ -1249,7 +1249,7 @@
   "vpnRecoveryStart": "스마트 복구 시작",
   "vpnRecoveryCancel": "복구 취소",
   "vpnRecoveryAllowStackRotation": "스택 순환 허용 (고급)",
-  "vpnRecoveryAllowStackRotationDesc": "동일 스택 2회 재시작 실패 시 System, MIPS, Mixed 순으로 시도하며 실패 시 원래 스택으로 복원합니다.",
+  "vpnRecoveryAllowStackRotationDesc": "동일 스택 재시작 실패 시 System, MIPS, Mixed 순으로 시도하며 실패 시 원래 스택으로 복원합니다.",
   "vpnRecoveryStateDirectStable": "Direct (안정적 IPv6)",
   "vpnRecoveryStateDirectCandidate": "Direct (안정성 확인 중)",
   "vpnRecoveryStateDerp": "DERP 릴레이",

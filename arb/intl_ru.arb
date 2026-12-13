@@ -1249,7 +1249,7 @@
   "vpnRecoveryStart": "Запустить умное восстановление",
   "vpnRecoveryCancel": "Отменить восстановление",
   "vpnRecoveryAllowStackRotation": "Разрешить смену стека (Расширенно)",
-  "vpnRecoveryAllowStackRotationDesc": "Пробует System, MIPS и Mixed после 2 неудачных перезапусков; при неудаче возвращает исходный стек.",
+  "vpnRecoveryAllowStackRotationDesc": "Пробует System, MIPS и Mixed после неудачного перезапуска; при неудаче возвращает исходный стек.",
   "vpnRecoveryStateDirectStable": "Direct (стабильный IPv6)",
   "vpnRecoveryStateDirectCandidate": "Direct (проверка)",
   "vpnRecoveryStateDerp": "Реле DERP",

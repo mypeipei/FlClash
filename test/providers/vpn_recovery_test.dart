@@ -150,7 +150,7 @@ const _fastConfig = VpnRecoveryConfig(
   stabilityObserveDuration: Duration(milliseconds: 10),
   stabilityObserveCheckInterval: Duration(milliseconds: 5),
   stackSyncDelay: Duration.zero,
-  maxSameStackRestarts: 2,
+  maxSameStackRestarts: 1,
   cooldownDuration: Duration(seconds: 60),
 );
 
@@ -181,6 +181,54 @@ void main() {
         .update((cfg) => cfg.copyWith.tun(stack: initialStack));
     return container;
   }
+
+  test(
+    'production config defaults match Phase 6 tuned windows and limits',
+    () {
+      const defaults = VpnRecoveryConfig();
+      expect(defaults.holePunchWait, const Duration(seconds: 30));
+      expect(defaults.maxSameStackRestarts, 1);
+      expect(defaults.postRestartHolePunchWait, const Duration(seconds: 45));
+      expect(defaults.stabilityRequiredCount, 3);
+      expect(defaults.stabilityProbeInterval, const Duration(seconds: 2));
+      expect(defaults.stabilityObserveDuration, const Duration(seconds: 30));
+      expect(defaults.cooldownDuration, const Duration(seconds: 60));
+    },
+  );
+
+  test(
+    'defaults allowStackRotation to true while preserving explicit user false',
+    () async {
+      final setup = _FakeSetupAction();
+      final freshRecovery = _ScriptedVpnRecoveryNotifier();
+      final freshContainer = createContainer(
+        recovery: freshRecovery,
+        setup: setup,
+      );
+      await freshContainer.read(vpnRecoveryProvider.notifier).loadSavedPeer();
+      expect(
+        freshContainer.read(vpnRecoveryProvider).allowStackRotation,
+        isTrue,
+      );
+
+      await freshContainer
+          .read(vpnRecoveryProvider.notifier)
+          .setAllowStackRotation(false);
+
+      final reloadedRecovery = _ScriptedVpnRecoveryNotifier();
+      final reloadedContainer = createContainer(
+        recovery: reloadedRecovery,
+        setup: _FakeSetupAction(),
+      );
+      await reloadedContainer
+          .read(vpnRecoveryProvider.notifier)
+          .loadSavedPeer();
+      expect(
+        reloadedContainer.read(vpnRecoveryProvider).allowStackRotation,
+        isFalse,
+      );
+    },
+  );
 
   test('auto-selects valid remote peer and excludes self IP', () async {
     SharedPreferences.setMockInitialValues({
@@ -258,13 +306,16 @@ void main() {
         fallbackPing: _derpPing,
       );
       final container = createContainer(recovery: recovery, setup: setup);
+      await container
+          .read(vpnRecoveryProvider.notifier)
+          .setAllowStackRotation(false);
 
       final ok = await container
           .read(vpnRecoveryProvider.notifier)
           .startSmartRecovery();
 
       expect(ok, isFalse);
-      expect(setup.restartedStacks, hasLength(2));
+      expect(setup.restartedStacks, hasLength(1));
       expect(
         container.read(vpnRecoveryProvider).phase,
         VpnRecoveryPhase.failedCooldown,
@@ -293,7 +344,6 @@ void main() {
 
       expect(ok, isFalse);
       expect(setup.restartedStacks, [
-        TunStack.mixed,
         TunStack.mixed,
         TunStack.mips,
         TunStack.system,
@@ -396,13 +446,16 @@ void main() {
       final setup = _FakeSetupAction();
       final recovery = _ScriptedVpnRecoveryNotifier(fallbackPing: _derpPing);
       final container = createContainer(recovery: recovery, setup: setup);
+      await container
+          .read(vpnRecoveryProvider.notifier)
+          .setAllowStackRotation(false);
 
       final ok = await container
           .read(vpnRecoveryProvider.notifier)
           .onVpnStarted();
 
       expect(ok, isFalse);
-      expect(setup.restartedStacks, [TunStack.mixed, TunStack.mixed]);
+      expect(setup.restartedStacks, [TunStack.mixed]);
       expect(
         container.read(vpnRecoveryProvider).phase,
         VpnRecoveryPhase.failedCooldown,

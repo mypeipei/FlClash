@@ -1249,7 +1249,7 @@
   "vpnRecoveryStart": "Lancer la récupération intelligente",
   "vpnRecoveryCancel": "Annuler la récupération",
   "vpnRecoveryAllowStackRotation": "Autoriser la rotation de pile (Avancé)",
-  "vpnRecoveryAllowStackRotationDesc": "Essaie System, MIPS puis Mixed après 2 redémarrages échoués ; restaure la pile initiale en cas d’échec.",
+  "vpnRecoveryAllowStackRotationDesc": "Essaie System, MIPS puis Mixed après un redémarrage échoué ; restaure la pile initiale en cas d’échec.",
   "vpnRecoveryStateDirectStable": "Direct (IPv6 stable)",
   "vpnRecoveryStateDirectCandidate": "Direct (Confirmation)",
   "vpnRecoveryStateDerp": "Relais DERP",

@@ -1445,7 +1445,7 @@
   "vpnRecoveryStart": "Start Smart Recovery",
   "vpnRecoveryCancel": "Cancel Recovery",
   "vpnRecoveryAllowStackRotation": "Allow Stack Rotation (Advanced)",
-  "vpnRecoveryAllowStackRotationDesc": "Try System, MIPS, and Mixed if 2 same-stack restarts fail; restores original stack on failure.",
+  "vpnRecoveryAllowStackRotationDesc": "Try System, MIPS, and Mixed if same-stack restart fails; restores original stack on failure.",
   "vpnRecoveryStateDirectStable": "Direct (Stable IPv6)",
   "vpnRecoveryStateDirectCandidate": "Direct (Confirming)",
   "vpnRecoveryStateDerp": "DERP Relay",

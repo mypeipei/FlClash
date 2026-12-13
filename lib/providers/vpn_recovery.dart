@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _savedPeerPrefKey = 'tailscale_direct_last_peer_ip';
 const _savedStackPrefKey = 'tailscale_direct_last_success_stack';
 const _savedAutoRecoverPrefKey = 'tailscale_direct_auto_recover_on_start';
+const _savedAllowStackRotationPrefKey = 'tailscale_direct_allow_stack_rotation';
 const _maxRecoveryLogEntries = 100;
 
 enum TailscaleLinkState {
@@ -58,7 +59,7 @@ class VpnRecoveryConfig {
   final List<TunStack> stackRotationOrder;
 
   const VpnRecoveryConfig({
-    this.holePunchWait = const Duration(seconds: 60),
+    this.holePunchWait = const Duration(seconds: 30),
     this.postRestartHolePunchWait = const Duration(seconds: 45),
     this.holePunchPollInterval = const Duration(seconds: 5),
     this.coreReadyTimeout = const Duration(seconds: 15),
@@ -68,7 +69,7 @@ class VpnRecoveryConfig {
     this.stabilityObserveDuration = const Duration(seconds: 30),
     this.stabilityObserveCheckInterval = const Duration(seconds: 10),
     this.stackSyncDelay = const Duration(milliseconds: 300),
-    this.maxSameStackRestarts = 2,
+    this.maxSameStackRestarts = 1,
     this.cooldownDuration = const Duration(seconds: 60),
     this.stackRotationOrder = const [
       TunStack.system,
@@ -113,9 +114,9 @@ class VpnRecoveryState {
     this.latencyMs,
     this.consecutiveDirectHits = 0,
     this.restartRound = 0,
-    this.maxRestartRounds = 2,
+    this.maxRestartRounds = 1,
     this.autoRecoverOnVpnStart = true,
-    this.allowStackRotation = false,
+    this.allowStackRotation = true,
     this.lastSuccessfulStack,
     this.stopReason,
     this.identityConflict = false,
@@ -230,6 +231,9 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       final savedPeer = prefs.getString(_savedPeerPrefKey)?.trim();
       final savedStackName = prefs.getString(_savedStackPrefKey)?.trim();
       final savedAutoRecover = prefs.getBool(_savedAutoRecoverPrefKey);
+      final savedAllowRotation = prefs.getBool(
+        _savedAllowStackRotationPrefKey,
+      );
       TunStack? savedStack;
       if (savedStackName != null && savedStackName.isNotEmpty) {
         for (final stack in TunStack.values) {
@@ -246,6 +250,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
               : state.targetPeerIp,
           lastSuccessfulStack: savedStack,
           autoRecoverOnVpnStart: savedAutoRecover ?? true,
+          allowStackRotation: savedAllowRotation ?? true,
         );
       }
     } catch (_) {}
@@ -278,12 +283,16 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     _recordLog('Selected target peer: $trimmed');
   }
 
-  void setAllowStackRotation(bool enabled) {
+  Future<void> setAllowStackRotation(bool enabled) async {
     if (_busy) {
       return;
     }
     state = state.copyWith(allowStackRotation: enabled);
     _recordLog('Allow stack rotation set to $enabled');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_savedAllowStackRotationPrefKey, enabled);
+    } catch (_) {}
   }
 
   Future<void> setAutoRecoverOnVpnStart(bool enabled) async {

@@ -116,7 +116,10 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
                   appLocalizations.vpnRecoveryAllowStackRotationDesc,
                 ),
                 value: state.allowStackRotation,
-                onChanged: state.isBusy ? null : notifier.setAllowStackRotation,
+                onChanged: state.isBusy
+                    ? null
+                    : (value) =>
+                          unawaited(notifier.setAllowStackRotation(value)),
               ),
             ],
           ),

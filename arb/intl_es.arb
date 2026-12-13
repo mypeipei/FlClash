@@ -1249,7 +1249,7 @@
   "vpnRecoveryStart": "Iniciar recuperación inteligente",
   "vpnRecoveryCancel": "Cancelar recuperación",
   "vpnRecoveryAllowStackRotation": "Permitir rotación de pila (Avanzado)",
-  "vpnRecoveryAllowStackRotationDesc": "Prueba System, MIPS y Mixed si fallan 2 reinicios en la misma pila; restaura la pila original si falla.",
+  "vpnRecoveryAllowStackRotationDesc": "Prueba System, MIPS y Mixed si falla el reinicio en la misma pila; restaura la pila original si falla.",
   "vpnRecoveryStateDirectStable": "Direct (IPv6 estable)",
   "vpnRecoveryStateDirectCandidate": "Direct (Confirmando)",
   "vpnRecoveryStateDerp": "Retransmisión DERP",
