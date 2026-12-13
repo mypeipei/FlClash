@@ -179,6 +179,7 @@ _createWindowsHarness({
   container.listen(coreStatusProvider, (_, _) {});
   container.listen(authorizedTunEnableProvider, (_, _) {});
   container.listen(runTimeProvider, (_, _) {});
+  container.listen(vpnRecoveryProvider, (_, _) {});
   container.read(coreStatusProvider.notifier).value = coreStatus;
   container.read(authorizedTunEnableProvider.notifier).value = tunAuth;
   container
@@ -187,6 +188,7 @@ _createWindowsHarness({
         (cfg) => cfg.copyWith.tun(enable: tunEnable, stack: initialStack),
       );
   container.read(runTimeProvider.notifier).value = running ? 1000 : null;
+  container.read(vpnRecoveryProvider.notifier);
   return (container: container, setup: setup, notifier: notifier);
 }
 
