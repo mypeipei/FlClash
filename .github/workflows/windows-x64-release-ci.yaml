@@ -1,0 +1,103 @@
+name: windows-x64-release-ci
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  GO_VERSION: '1.27.1'
+
+jobs:
+  windows-x64-release:
+    name: Build Windows x64 Release (Installer & Portable)
+    runs-on: windows-2022
+    steps:
+      - name: Enable git long paths
+        run: git config --global core.longpaths true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: |
+            core/go.sum
+            plugins/setup/setup_hooks/lib/src/go_builder.dart
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-x64-release
+          workspaces: |
+            services/helper
+            plugins/rust_api/rust
+          cache-directories: .dart_tool/hooks_runner
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Run Windows Go vet and Helper tests
+        shell: pwsh
+        run: |
+          Push-Location core
+          go vet . ./cmd/...
+          Pop-Location
+          cargo test --manifest-path services/helper/Cargo.toml --features windows-service
+
+      - name: Run Windows & Android recovery unit tests
+        run: flutter test test/providers/vpn_recovery_windows_test.dart test/providers/vpn_recovery_test.dart
+
+      - name: Fetch CA certificates
+        shell: bash
+        env:
+          CA_BUNDLE: cacert-2026-09-25.pem
+          CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
+        run: |
+          bundle=core/Clash.Meta/component/ca/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
+
+      - name: Package Windows x64 Installer and Portable ZIP
+        run: dart tool/package.dart windows -v
+
+      - name: Verify bundled binaries and generate SHA256
+        shell: pwsh
+        run: |
+          $releaseDir = "build\windows\x64\runner\Release"
+          foreach ($req in @("FlClash.exe", "FlClashCore.exe", "FlClashHelperService.exe", "manifest.json")) {
+            $path = Join-Path $releaseDir $req
+            if (!(Test-Path $path)) {
+              throw "Missing required Windows release binary/file: $path"
+            }
+          }
+          Write-Host "Verified Release bundle contents:"
+          Get-ChildItem $releaseDir | Format-Table Name, Length
+          Write-Host "Packaged artifacts in dist/:"
+          Get-ChildItem dist | Format-Table Name, Length
+          Get-FileHash dist\*.exe, dist\*.zip -Algorithm SHA256 | Format-Table Algorithm, Hash, Path
+
+      - name: Upload Windows x64 Release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-release
+          path: ./dist
+          retention-days: 14
+          overwrite: true
