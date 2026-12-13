@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/ipv6_environment.dart';
 import 'package:fl_clash/models/tailscale.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -136,6 +137,17 @@ class _ScriptedWinRecoveryNotifier extends VpnRecoveryNotifier {
       return pingQueue.removeFirst();
     }
     return fallbackPing;
+  }
+
+  @override
+  Future<Ipv6EnvironmentResult> fetchIpv6Environment() async {
+    return const Ipv6EnvironmentResult(
+      status: Ipv6EnvironmentStatus.available,
+      hasSystemIpv6: true,
+      hasPublicIpv6: true,
+      hasDefaultRoute: true,
+      udpReachable: true,
+    );
   }
 }
 
