@@ -1282,5 +1282,7 @@
   "vpnRecoveryIpv6Refresh": "Повторить проверку IPv6",
   "vpnRecoveryIpv6FallbackHint": "IPv6 недоступен: IPv4 может перейти на DERP из-за NAT; IPv4 P2P по-прежнему разрешён.",
   "vpnRecoveryIpv6GuideAndroid": "Android: включите IPv6 на Wi-Fi роутере или выберите IPv4/IPv6 в настройках APN.",
-  "vpnRecoveryIpv6GuideWindows": "Windows: включите TCP/IPv6 в свойствах физического адаптера и на роутере."
+  "vpnRecoveryIpv6GuideWindows": "Windows: включите TCP/IPv6 в свойствах физического адаптера и на роутере.",
+  "vpnRecoveryIpv6GuideMacOS": "macOS: установите Настройка IPv6 в положение Автоматически в Системных настройках > Сеть > TCP/IP.",
+  "vpnRecoveryIpv6GuideLinux": "Linux: включите IPv6 (Авто/SLAAC или DHCPv6) на физическом интерфейсе в NetworkManager/systemd-networkd."
 }

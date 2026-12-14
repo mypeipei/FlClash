@@ -68,7 +68,7 @@ jobs:
           cargo test --manifest-path services/helper/Cargo.toml --features windows-service
 
       - name: Run Windows & Android recovery unit tests
-        run: flutter test test/providers/vpn_recovery_windows_test.dart test/providers/vpn_recovery_test.dart test/providers/tailscale_auth_test.dart test/providers/ipv6_environment_test.dart
+        run: flutter test test/providers/vpn_recovery_windows_test.dart test/providers/vpn_recovery_desktop_test.dart test/providers/vpn_recovery_test.dart test/providers/tailscale_auth_test.dart test/providers/ipv6_environment_test.dart
 
       - name: Fetch CA certificates
         shell: bash

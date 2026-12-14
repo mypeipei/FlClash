@@ -1,0 +1,147 @@
+name: desktop-macos-linux-ci
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  GO_VERSION: '1.27.1'
+
+jobs:
+  package-desktop:
+    name: Build ${{ matrix.platform }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            arch: arm64
+            os: macos-latest
+            run_tests: true
+            optional: false
+          - platform: macos
+            arch: amd64
+            os: macos-15-intel
+            run_tests: false
+            optional: false
+          - platform: linux
+            arch: amd64
+            os: ubuntu-22.04
+            run_tests: true
+            optional: false
+          - platform: linux
+            arch: arm64
+            os: ubuntu-24.04-arm
+            flutter_channel: master
+            run_tests: false
+            optional: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: |
+            core/go.sum
+            plugins/setup/setup_hooks/lib/src/go_builder.dart
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: desktop-pkg-${{ matrix.platform }}-${{ matrix.arch }}
+          workspaces: |
+            services/helper
+            plugins/rust_api/rust
+          cache-directories: .dart_tool/hooks_runner
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ matrix.flutter_channel || 'stable' }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Setup Xcode
+        if: matrix.platform == 'macos'
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app || true
+          xcodebuild -version
+
+      - name: Install Linux build and packaging dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev rpm patchelf squashfs-tools
+
+      - name: Install Flutter dependencies
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Disable Impeller on Intel macOS
+        if: matrix.platform == 'macos' && matrix.arch == 'amd64'
+        run: plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
+
+      - name: Run Go core & Rust helper tests
+        if: matrix.run_tests == true
+        run: |
+          (cd core && go test -count=1 . && go vet . ./cmd/...)
+          if [ "${{ matrix.platform }}" = "linux" ]; then
+            cargo test --manifest-path services/helper/Cargo.toml
+          fi
+
+      - name: Run targeted Dart recovery tests
+        if: matrix.run_tests == true
+        run: |
+          flutter test --reporter expanded \
+            test/providers/vpn_recovery_desktop_test.dart \
+            test/providers/vpn_recovery_windows_test.dart \
+            test/providers/vpn_recovery_test.dart \
+            test/providers/tailscale_auth_test.dart \
+            test/providers/ipv6_environment_test.dart
+
+      - name: Fetch CA certificates
+        shell: bash
+        env:
+          CA_BUNDLE: cacert-2026-09-25.pem
+          CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
+        run: |
+          bundle=core/Clash.Meta/component/ca/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          if command -v sha256sum >/dev/null 2>&1; then
+            echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
+          else
+            echo "$CA_BUNDLE_SHA256  $bundle" | shasum -a 256 -c -
+          fi
+
+      - name: Package ${{ matrix.platform }} ${{ matrix.arch }}
+        env:
+          FLUTTER_MACOS_ARM64_ONLY: ${{ matrix.platform == 'macos' && matrix.arch == 'arm64' }}
+        run: |
+          dart tool/package.dart ${{ matrix.platform }} -v
+          ls -lh dist/
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum dist/*
+          else
+            shasum -a 256 dist/*
+          fi
+
+      - name: Upload ${{ matrix.platform }}-${{ matrix.arch }} artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}-${{ matrix.arch }}
+          path: ./dist
+          retention-days: 14
+          overwrite: true

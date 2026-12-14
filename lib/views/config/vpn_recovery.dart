@@ -110,6 +110,10 @@ class _VpnRecoveryViewState extends ConsumerState<VpnRecoveryView> {
                   subtitle: Text(
                     system.isWindows
                         ? appLocalizations.vpnRecoveryIpv6GuideWindows
+                        : system.isMacOS
+                        ? appLocalizations.vpnRecoveryIpv6GuideMacOS
+                        : system.isLinux
+                        ? appLocalizations.vpnRecoveryIpv6GuideLinux
                         : appLocalizations.vpnRecoveryIpv6GuideAndroid,
                   ),
                 ),

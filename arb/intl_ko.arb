@@ -1282,5 +1282,7 @@
   "vpnRecoveryIpv6Refresh": "IPv6 환경 다시 확인",
   "vpnRecoveryIpv6FallbackHint": "IPv6를 사용할 수 없습니다: NAT로 인해 IPv4가 DERP로 전환될 수 있으나 IPv4 P2P 연결은 계속 허용됩니다.",
   "vpnRecoveryIpv6GuideAndroid": "Android 안내: Wi-Fi 라우터에서 IPv6를 활성화하거나 모바일 APN 프로토콜을 IPv4/IPv6로 설정하세요.",
-  "vpnRecoveryIpv6GuideWindows": "Windows 안내: 물리 네트워크 어댑터에서 TCP/IPv6를 활성화하고 라우터 IPv6 설정을 확인하세요."
+  "vpnRecoveryIpv6GuideWindows": "Windows 안내: 물리 네트워크 어댑터에서 TCP/IPv6를 활성화하고 라우터 IPv6 설정을 확인하세요.",
+  "vpnRecoveryIpv6GuideMacOS": "macOS 안내: 시스템 설정 > 네트워크 > TCP/IP에서 IPv6 구성을 자동으로 설정하고 라우터 IPv6를 확인하세요.",
+  "vpnRecoveryIpv6GuideLinux": "Linux 안내: NetworkManager/systemd-networkd의 물리 인터페이스에서 IPv6(자동/SLAAC)를 활성화하세요."
 }

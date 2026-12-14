@@ -82,6 +82,11 @@ var virtualInterfaceTokens = []string{
 	"6to4",
 	"loopback",
 	"dummy",
+	"awdl",
+	"llw",
+	"anpi",
+	"ipsec",
+	"bridge",
 }
 
 func isVirtualInterfaceName(name string) bool {

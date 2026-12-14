@@ -1478,5 +1478,7 @@
   "vpnRecoveryIpv6Refresh": "Re-check IPv6 environment",
   "vpnRecoveryIpv6FallbackHint": "IPv6 unavailable: IPv4 may fall back to DERP due to NAT; IPv4 P2P remains allowed.",
   "vpnRecoveryIpv6GuideAndroid": "Android guide: Enable IPv6 on your Wi-Fi router/OpenWrt or set mobile APN protocol to IPv4/IPv6.",
-  "vpnRecoveryIpv6GuideWindows": "Windows guide: Enable Internet Protocol Version 6 (TCP/IPv6) on the physical NIC and router."
+  "vpnRecoveryIpv6GuideWindows": "Windows guide: Enable Internet Protocol Version 6 (TCP/IPv6) on the physical NIC and router.",
+  "vpnRecoveryIpv6GuideMacOS": "macOS guide: Set Configure IPv6 to Automatically in System Settings > Network > TCP/IP and ensure your router advertises IPv6.",
+  "vpnRecoveryIpv6GuideLinux": "Linux guide: Enable IPv6 (Automatic/SLAAC or DHCPv6) on the physical interface in NetworkManager/systemd-networkd and verify router RA."
 }

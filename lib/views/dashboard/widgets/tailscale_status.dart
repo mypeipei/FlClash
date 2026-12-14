@@ -147,9 +147,9 @@ class TailscaleStatusCard extends ConsumerWidget {
       return colorScheme.warning;
     }
     return switch (state.linkState) {
-      TailscaleLinkState.directStable => colorScheme.success,
+      TailscaleLinkState.directStable ||
+      TailscaleLinkState.ipv4Direct => colorScheme.success,
       TailscaleLinkState.directCandidate ||
-      TailscaleLinkState.ipv4Direct ||
       TailscaleLinkState.derp ||
       TailscaleLinkState.probeTimeout => colorScheme.warning,
       TailscaleLinkState.coreNotReady ||

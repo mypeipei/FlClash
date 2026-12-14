@@ -1282,5 +1282,7 @@
   "vpnRecoveryIpv6Refresh": "重新检测 IPv6 环境",
   "vpnRecoveryIpv6FallbackHint": "当前 IPv6 不可用：IPv4 可能因 NAT 进入 DERP 中转，仍允许继续 IPv4 连接。",
   "vpnRecoveryIpv6GuideAndroid": "Android 指南：请在路由器/Wi-Fi 开启 IPv6，或在手机 APN 设置中启用 IPv4/IPv6 协议。",
-  "vpnRecoveryIpv6GuideWindows": "Windows 指南：请在物理网卡属性勾选 Internet 协议版本 6 (TCP/IPv6) 并确认路由器已下发公网 IPv6。"
+  "vpnRecoveryIpv6GuideWindows": "Windows 指南：请在物理网卡属性勾选 Internet 协议版本 6 (TCP/IPv6) 并确认路由器已下发公网 IPv6。",
+  "vpnRecoveryIpv6GuideMacOS": "macOS 指南：请在系统设置 → 网络 → TCP/IP 中将配置 IPv6 设为自动，并确认路由器已开启 IPv6。",
+  "vpnRecoveryIpv6GuideLinux": "Linux 指南：请在 NetworkManager/systemd-networkd 物理网卡开启 IPv6（自动/SLAAC 或 DHCPv6），并确认未禁用内核 IPv6。"
 }

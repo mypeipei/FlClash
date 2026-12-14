@@ -1103,6 +1103,10 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
   /// Direct pings separated by [VpnRecoveryConfig.stabilityProbeInterval],
   /// followed by [VpnRecoveryConfig.stabilityObserveDuration] observation
   /// with periodic regression checks.
+  bool _isDirectSample(TailscaleLinkState sample) =>
+      sample == TailscaleLinkState.directCandidate ||
+      sample == TailscaleLinkState.ipv4Direct;
+
   Future<bool> _confirmStableDirect(int opId, {required String reason}) async {
     final required = _config.stabilityRequiredCount;
     final observe = _config.stabilityObserveDuration;
@@ -1111,23 +1115,27 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       consecutiveDirectHits: 0,
     );
     _recordLog(
-      'Confirming IPv6 Direct stability ($required probes @ '
+      'Confirming Direct stability ($required probes @ '
       '${_config.stabilityProbeInterval.inSeconds}s + ${observe.inSeconds}s '
       'observation, stack=${_currentStack.name})',
     );
 
+    var sawIpv4Direct = false;
     for (var hit = 1; hit <= required; hit++) {
       final sample = await _probeSingleSample(opId);
       if (_isCancelled(opId) || state.identityConflict) {
         return false;
       }
-      if (sample != TailscaleLinkState.directCandidate) {
+      if (!_isDirectSample(sample)) {
         state = state.copyWith(consecutiveDirectHits: 0);
         _recordLog(
           'Stability check failed at $hit/$required (state=${sample.name})',
           level: LogLevel.warning,
         );
         return false;
+      }
+      if (sample == TailscaleLinkState.ipv4Direct) {
+        sawIpv4Direct = true;
       }
       state = state.copyWith(consecutiveDirectHits: hit);
       if (hit < required &&
@@ -1137,7 +1145,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     }
 
     _recordLog(
-      '$required/$required IPv6 Direct probes passed; observing '
+      '$required/$required Direct probes passed; observing '
       '${observe.inSeconds}s for regression',
     );
     final checkStep = _config.stabilityObserveCheckInterval > Duration.zero
@@ -1156,7 +1164,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       if (_isCancelled(opId) || state.identityConflict) {
         return false;
       }
-      if (check != TailscaleLinkState.directCandidate) {
+      if (!_isDirectSample(check)) {
         state = state.copyWith(consecutiveDirectHits: 0);
         _recordLog(
           'Regression detected at ${observed.inSeconds}s/'
@@ -1165,6 +1173,9 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         );
         return false;
       }
+      if (check == TailscaleLinkState.ipv4Direct) {
+        sawIpv4Direct = true;
+      }
     }
 
     if (observe == Duration.zero) {
@@ -1172,7 +1183,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       if (_isCancelled(opId) || state.identityConflict) {
         return false;
       }
-      if (finalCheck != TailscaleLinkState.directCandidate) {
+      if (!_isDirectSample(finalCheck)) {
         state = state.copyWith(consecutiveDirectHits: 0);
         _recordLog(
           'Post-observation regression detected (state=${finalCheck.name})',
@@ -1180,12 +1191,19 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
         );
         return false;
       }
+      if (finalCheck == TailscaleLinkState.ipv4Direct) {
+        sawIpv4Direct = true;
+      }
     }
 
     final confirmedStack = _currentStack;
+    final confirmedState = sawIpv4Direct
+        ? TailscaleLinkState.ipv4Direct
+        : TailscaleLinkState.directStable;
+    final label = sawIpv4Direct ? 'IPv4 Direct' : 'IPv6 Direct';
     state = state.copyWith(
       phase: VpnRecoveryPhase.directConfirmed,
-      linkState: TailscaleLinkState.directStable,
+      linkState: confirmedState,
       consecutiveDirectHits: required,
       lastSuccessfulStack: confirmedStack,
       stopReason: reason,
@@ -1193,7 +1211,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
     );
     await _saveLastSuccess(state.targetPeerIp, confirmedStack);
     _recordLog(
-      'Stable IPv6 Direct confirmed: ${state.targetPeerIp} via '
+      'Stable $label confirmed: ${state.targetPeerIp} via '
       '${state.endpoint} (stack=${confirmedStack.name}, stop=$reason)',
     );
     return true;
@@ -1217,7 +1235,7 @@ class VpnRecoveryNotifier extends Notifier<VpnRecoveryState> {
       if (_isCancelled(opId) || state.identityConflict) {
         return false;
       }
-      if (sample == TailscaleLinkState.directCandidate) {
+      if (_isDirectSample(sample)) {
         if (await _confirmStableDirect(
           opId,
           reason: '$stageLabel confirmed after ${elapsed.inSeconds}s',
