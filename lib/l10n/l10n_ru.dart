@@ -4436,4 +4436,12 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get vpnRecoveryIpv6GuideWindows =>
       'Windows: включите TCP/IPv6 в свойствах физического адаптера и на роутере.';
+
+  @override
+  String get vpnRecoveryIpv6GuideMacOS =>
+      'macOS: установите Настройка IPv6 в положение Автоматически в Системных настройках > Сеть > TCP/IP.';
+
+  @override
+  String get vpnRecoveryIpv6GuideLinux =>
+      'Linux: включите IPv6 (Авто/SLAAC или DHCPv6) на физическом интерфейсе в NetworkManager/systemd-networkd.';
 }

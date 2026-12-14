@@ -172,7 +172,8 @@ class MacOsTailscaleRecoveryAdapter
   final PrivilegedCoreChecker _checkPrivilegedCore;
 
   MacOsTailscaleRecoveryAdapter({PrivilegedCoreChecker? checkPrivilegedCore})
-    : _checkPrivilegedCore = checkPrivilegedCore ?? (() => system.checkIsAdmin());
+    : _checkPrivilegedCore =
+          checkPrivilegedCore ?? (() => system.checkIsAdmin());
 
   @override
   String get platformName => 'macos';

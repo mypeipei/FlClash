@@ -4230,4 +4230,12 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get vpnRecoveryIpv6GuideWindows =>
       'Windows ガイド：物理ネットワークアダプターで TCP/IPv6 を有効にし、ルーターの IPv6 配布を確認してください。';
+
+  @override
+  String get vpnRecoveryIpv6GuideMacOS =>
+      'macOS ガイド：システム設定 > ネットワーク > TCP/IP で IPv6 の構成を自動に設定し、ルーターの IPv6 を確認してください。';
+
+  @override
+  String get vpnRecoveryIpv6GuideLinux =>
+      'Linux ガイド：NetworkManager/systemd-networkd で物理インターフェースの IPv6（自動/SLAAC）を有効にしてください。';
 }

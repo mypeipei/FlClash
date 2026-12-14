@@ -4183,4 +4183,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get vpnRecoveryIpv6GuideWindows =>
       'Windows 指南：请在物理网卡属性勾选 Internet 协议版本 6 (TCP/IPv6) 并确认路由器已下发公网 IPv6。';
+
+  @override
+  String get vpnRecoveryIpv6GuideMacOS =>
+      'macOS 指南：请在系统设置 → 网络 → TCP/IP 中将配置 IPv6 设为自动，并确认路由器已开启 IPv6。';
+
+  @override
+  String get vpnRecoveryIpv6GuideLinux =>
+      'Linux 指南：请在 NetworkManager/systemd-networkd 物理网卡开启 IPv6（自动/SLAAC 或 DHCPv6），并确认未禁用内核 IPv6。';
 }

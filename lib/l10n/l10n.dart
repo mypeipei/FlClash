@@ -7811,6 +7811,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Windows guide: Enable Internet Protocol Version 6 (TCP/IPv6) on the physical NIC and router.'**
   String get vpnRecoveryIpv6GuideWindows;
+
+  /// No description provided for @vpnRecoveryIpv6GuideMacOS.
+  ///
+  /// In en, this message translates to:
+  /// **'macOS guide: Set Configure IPv6 to Automatically in System Settings > Network > TCP/IP and ensure your router advertises IPv6.'**
+  String get vpnRecoveryIpv6GuideMacOS;
+
+  /// No description provided for @vpnRecoveryIpv6GuideLinux.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux guide: Enable IPv6 (Automatic/SLAAC or DHCPv6) on the physical interface in NetworkManager/systemd-networkd and verify router RA.'**
+  String get vpnRecoveryIpv6GuideLinux;
 }
 
 class _AppLocalizationsDelegate

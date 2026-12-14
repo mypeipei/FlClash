@@ -4438,4 +4438,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get vpnRecoveryIpv6GuideWindows =>
       'Windows guide: Enable Internet Protocol Version 6 (TCP/IPv6) on the physical NIC and router.';
+
+  @override
+  String get vpnRecoveryIpv6GuideMacOS =>
+      'macOS guide: Set Configure IPv6 to Automatically in System Settings > Network > TCP/IP and ensure your router advertises IPv6.';
+
+  @override
+  String get vpnRecoveryIpv6GuideLinux =>
+      'Linux guide: Enable IPv6 (Automatic/SLAAC or DHCPv6) on the physical interface in NetworkManager/systemd-networkd and verify router RA.';
 }

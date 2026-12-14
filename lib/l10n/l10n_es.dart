@@ -4487,4 +4487,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get vpnRecoveryIpv6GuideWindows =>
       'Guía Windows: Habilita TCP/IPv6 en el adaptador físico y en el router.';
+
+  @override
+  String get vpnRecoveryIpv6GuideMacOS =>
+      'Guía macOS: Configura IPv6 como Automáticamente en Ajustes del Sistema > Red > TCP/IP y verifica el router.';
+
+  @override
+  String get vpnRecoveryIpv6GuideLinux =>
+      'Guía Linux: Activa IPv6 (Automático/SLAAC o DHCPv6) en la interfaz física en NetworkManager/systemd-networkd.';
 }

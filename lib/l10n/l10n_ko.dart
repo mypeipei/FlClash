@@ -4309,4 +4309,12 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get vpnRecoveryIpv6GuideWindows =>
       'Windows 안내: 물리 네트워크 어댑터에서 TCP/IPv6를 활성화하고 라우터 IPv6 설정을 확인하세요.';
+
+  @override
+  String get vpnRecoveryIpv6GuideMacOS =>
+      'macOS 안내: 시스템 설정 > 네트워크 > TCP/IP에서 IPv6 구성을 자동으로 설정하고 라우터 IPv6를 확인하세요.';
+
+  @override
+  String get vpnRecoveryIpv6GuideLinux =>
+      'Linux 안내: NetworkManager/systemd-networkd의 물리 인터페이스에서 IPv6(자동/SLAAC)를 활성화하세요.';
 }
