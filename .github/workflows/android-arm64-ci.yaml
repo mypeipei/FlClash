@@ -3,7 +3,7 @@ name: android-arm64-ci
 on:
   push:
     branches:
-      - 'feat/android-vpn-restart-control'
+      - 'test/android-signing-continuity'
   workflow_dispatch:
 
 env:
@@ -12,8 +12,8 @@ env:
   NDK_VERSION: r28c
 
 jobs:
-  android-arm64:
-    name: Verify & Build Android ARM64
+  android-arm64-signing-ab:
+    name: Phase A Single-Variable Signing A/B (5cf5691)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -66,68 +66,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Flutter pub get & gen-l10n
+      - name: Flutter pub get
         run: |
           flutter --version
           flutter pub get
-
-      - name: Upload generated l10n
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-l10n
-          path: lib/l10n/
-          overwrite: true
-
-      - name: Check Dart format
-        run: dart format --output=none --set-exit-if-changed lib test tool plugins
-
-      - name: Flutter analyze
-        run: flutter analyze --no-fatal-infos
-
-      - name: Run Go core wrapper tests
-        working-directory: core
-        env:
-          CGO_ENABLED: 0
-        run: |
-          go test -count=1 .
-          go vet . ./cmd/...
-          tags="$(sed -n 's/^tags: *//p' ../build_config.yaml)"
-          GOOS=android GOARCH=arm64 go vet "-tags=$tags" . ./mobile ./tun ./platform
-
-      - name: Run targeted Dart, l10n, and lint tests
-        run: |
-          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
-          flutter test --reporter expanded \
-            test/core/protocol_contract_test.dart \
-            test/providers/setup_action_test.dart \
-            test/providers/vpn_recovery_test.dart \
-            test/providers/vpn_recovery_windows_test.dart \
-            test/providers/tailscale_auth_test.dart \
-            test/providers/ipv6_environment_test.dart \
-            test/views/dashboard/tailscale_status_card_test.dart \
-            test/manager/vpn_manager_test.dart \
-            test/l10n \
-            test/lint/
-          git checkout -- pubspec.yaml
-
-      - name: Compile Android Kotlin & run Android unit tests
-        working-directory: android
-        env:
-          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: |
-          {
-            echo "flutter.sdk=$FLUTTER_ROOT"
-            echo "sdk.dir=$ANDROID_HOME"
-          } > local.properties
-          wrapper="$FLUTTER_ROOT/bin/cache/artifacts/gradle_wrapper"
-          test -d "$wrapper" || flutter precache
-          cp -R "$wrapper/." .
-          chmod +x gradlew
-          ./gradlew \
-            :common:compileDebugKotlin :service:compileDebugKotlin :app:compileDebugKotlin \
-            :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest \
-            -Ptarget-platform=android-arm64 \
-            -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug
 
       - name: Fetch CA certificates
         shell: bash
@@ -139,17 +81,110 @@ jobs:
           curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
 
-      - name: Build Android ARM64 Release APK
+      - name: Build single base ARM64 APK from 5cf5691 baseline
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           dart tool/package.dart android --arch arm64 -v
           ls -lh dist/
-          sha256sum dist/*.apk
 
-      - name: Upload ARM64 APK artifact
+      - name: Produce single-variable signed APK A (Debug-style) and APK B (Release)
+        shell: bash
+        env:
+          KS_A_B64: ${{ secrets.ANDROID_DEBUG_STYLE_KEYSTORE }}
+          KS_A_ALIAS: ${{ secrets.ANDROID_DEBUG_STYLE_KEY_ALIAS }}
+          KS_A_PASS: ${{ secrets.ANDROID_DEBUG_STYLE_STORE_PASSWORD }}
+          KS_A_KEY_PASS: ${{ secrets.ANDROID_DEBUG_STYLE_KEY_PASSWORD }}
+          KS_A_CERT: ${{ secrets.ANDROID_DEBUG_STYLE_EXPECTED_CERT_SHA256 }}
+          KS_B_B64: ${{ secrets.KEYSTORE }}
+          KS_B_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_B_PASS: ${{ secrets.STORE_PASSWORD }}
+          KS_B_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          KS_B_CERT: ${{ secrets.ANDROID_EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for v in KS_A_B64 KS_A_ALIAS KS_A_PASS KS_A_KEY_PASS KS_A_CERT KS_B_B64 KS_B_ALIAS KS_B_PASS KS_B_KEY_PASS KS_B_CERT; do
+            if [ -z "${!v:-}" ]; then
+              echo "::error::Missing required secret: $v"
+              exit 1
+            fi
+          done
+
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          apksigner="$build_tools/apksigner"
+          aapt2="$build_tools/aapt2"
+
+          base_apk="$(ls dist/*-android-arm64.apk | head -n1)"
+          apk_a="dist/FlClash-0.9.5-5cf5691-expA-persistent-debug-arm64.apk"
+          apk_b="dist/FlClash-0.9.5-5cf5691-expB-fixed-release-arm64.apk"
+          cp "$base_apk" "$apk_a"
+          cp "$base_apk" "$apk_b"
+          rm -f "$base_apk" dist/manifest.json
+
+          ks_dir="$(mktemp -d)"
+          trap 'rm -rf "$ks_dir"' EXIT
+          printf '%s' "$KS_A_B64" | base64 --decode > "$ks_dir/key_a.jks"
+          printf '%s' "$KS_B_B64" | base64 --decode > "$ks_dir/key_b.jks"
+          chmod 600 "$ks_dir/key_a.jks" "$ks_dir/key_b.jks"
+
+          "$apksigner" sign \
+            --v1-signing-enabled false \
+            --v2-signing-enabled true \
+            --v3-signing-enabled false \
+            --ks "$ks_dir/key_a.jks" \
+            --ks-key-alias "$KS_A_ALIAS" \
+            --ks-pass env:KS_A_PASS \
+            --key-pass env:KS_A_KEY_PASS \
+            "$apk_a"
+
+          "$apksigner" sign \
+            --v1-signing-enabled false \
+            --v2-signing-enabled true \
+            --v3-signing-enabled false \
+            --ks "$ks_dir/key_b.jks" \
+            --ks-key-alias "$KS_B_ALIAS" \
+            --ks-pass env:KS_B_PASS \
+            --key-pass env:KS_B_KEY_PASS \
+            "$apk_b"
+
+          {
+            echo "=== APK A (Persistent Debug-style) ==="
+            sha256sum "$apk_a"
+            "$aapt2" dump badging "$apk_a" | head -n1
+            "$apksigner" verify --verbose --print-certs "$apk_a"
+            echo ""
+            echo "=== APK B (Fixed Release) ==="
+            sha256sum "$apk_b"
+            "$aapt2" dump badging "$apk_b" | head -n1
+            "$apksigner" verify --verbose --print-certs "$apk_b"
+          } | tee dist/signing_comparison_report.txt
+
+          cert_a="$("$apksigner" verify --print-certs "$apk_a" | sed -n 's/.*certificate SHA-256 digest: *\([0-9a-fA-F]*\).*/\1/p' | head -n1 | tr '[:upper:]' '[:lower:]')"
+          cert_b="$("$apksigner" verify --print-certs "$apk_b" | sed -n 's/.*certificate SHA-256 digest: *\([0-9a-fA-F]*\).*/\1/p' | head -n1 | tr '[:upper:]' '[:lower:]')"
+          exp_a="$(printf '%s' "$KS_A_CERT" | tr '[:upper:]' '[:lower:]')"
+          exp_b="$(printf '%s' "$KS_B_CERT" | tr '[:upper:]' '[:lower:]')"
+          [ "$cert_a" = "$exp_a" ] || { echo "::error::APK A cert mismatch"; exit 1; }
+          [ "$cert_b" = "$exp_b" ] || { echo "::error::APK B cert mismatch"; exit 1; }
+
+          python3 - "$apk_a" "$apk_b" << 'PY'
+          import sys, zipfile, hashlib
+          a_path, b_path = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(a_path) as za, zipfile.ZipFile(b_path) as zb:
+              na, nb = sorted(za.namelist()), sorted(zb.namelist())
+              assert na == nb, f"ZIP entry list differs: {len(na)} vs {len(nb)}"
+              diffs = []
+              for name in na:
+                  ha = hashlib.sha256(za.read(name)).hexdigest()
+                  hb = hashlib.sha256(zb.read(name)).hexdigest()
+                  if ha != hb:
+                      diffs.append(name)
+              assert not diffs, f"ZIP entries differ: {diffs}"
+              print(f"ZIP_CONTENT_EQUAL: {len(na)} entries are 100% bit-for-bit identical between APK A and APK B")
+          PY
+
+      - name: Upload signing experiment APKs
         uses: actions/upload-artifact@v4
         with:
-          name: android-arm64-apk
+          name: android-signing-experiment-apks
           path: dist/
           overwrite: true
