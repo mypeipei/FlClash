@@ -99,13 +99,8 @@ proxies:
     test('stripMitmFromConfigMap strips mitm injected by JS scripts', () {
       final raw = <String, dynamic>{
         'dns': {'enable': true},
-        'mitm': {
-          'enable': true,
-          'hostname': ['example.com'],
-        },
-        'proxies': [
-          {'name': 'node-a', 'type': 'direct'},
-        ],
+        'mitm': {'enable': true, 'hostname': ['example.com']},
+        'proxies': [{'name': 'node-a', 'type': 'direct'}],
       };
       final cleaned = stripMitmFromConfigMap(raw);
       expect(cleaned.containsKey('mitm'), isFalse);
