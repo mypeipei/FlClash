@@ -59,7 +59,7 @@ proxies:
       const original = PatchClashConfig(
         mixedPort: 7891,
         tun: Tun(enable: true),
-        mitm: MitmConfig(
+        mitm: Mitm(
           enable: true,
           capture: true,
           trustedFingerprint: 'AA:BB',

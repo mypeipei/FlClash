@@ -213,7 +213,6 @@ extension ProfileExtension on Profile {
         );
         dialogs.showBanner(
           currentAppLocalizations.androidMitmDisabledIgnoredTip,
-          level: BannerLevel.info,
         );
       }
     }

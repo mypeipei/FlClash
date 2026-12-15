@@ -59,5 +59,5 @@ MitmBytesSanitizeResult sanitizeMitmYamlBytes(Uint8List bytes) {
 }
 
 PatchClashConfig sanitizePatchConfigForAndroid(PatchClashConfig patchConfig) {
-  return patchConfig.copyWith(mitm: const MitmConfig());
+  return patchConfig.copyWith(mitm: defaultMitm);
 }
