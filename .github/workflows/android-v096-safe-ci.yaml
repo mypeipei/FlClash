@@ -271,9 +271,10 @@ jobs:
           done
 
           strings /tmp/apk_unpack/lib/arm64-v8a/*.so > /tmp/so_strings.txt
-          for forbidden_so in /system/bin/su magisk kernelsu apatch; do
+          for forbidden_so in /system/bin/su /data/adb/magisk /data/adb/ksu /data/adb/ap magisk kernelsu apatchd; do
             if grep -Fqi "$forbidden_so" /tmp/so_strings.txt; then
               echo "::error::Forbidden native SO string found: $forbidden_so"
+              grep -Fni "$forbidden_so" /tmp/so_strings.txt | head -n 10
               exit 1
             fi
           done
