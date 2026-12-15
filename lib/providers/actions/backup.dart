@@ -173,9 +173,7 @@ class BackupAction extends _$BackupAction {
       ),
     );
     if (androidIgnoredMitm) {
-      dialogs.showBanner(
-        currentAppLocalizations.androidMitmDisabledIgnoredTip,
-      );
+      dialogs.showBanner(currentAppLocalizations.androidMitmDisabledIgnoredTip);
     }
     if (unusableMixedPort(patchJson) case final value?) {
       dialogs.showMixedPortReset(value, config.patchClashConfig.mixedPort);

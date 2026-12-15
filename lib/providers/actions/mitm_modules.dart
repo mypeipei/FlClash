@@ -183,9 +183,7 @@ class MitmModulesAction extends _$MitmModulesAction {
       await ref
           .read(mitmModulesProvider.notifier)
           .change(
-            current.copyWith(
-              resources: {...current.resources, fileName: name},
-            ),
+            current.copyWith(resources: {...current.resources, fileName: name}),
           );
       final replaced = mitmAttachments(current)[fileName];
       if (replaced != null && replaced != name) {

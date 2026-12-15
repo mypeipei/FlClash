@@ -141,21 +141,24 @@ proxies:
       await client.close();
     });
 
-    test('query RPCs return safe empty values without transport calls', () async {
-      expect(await api.mitmCertificate(), isNull);
-      expect(await api.validateMitm({'enable': true}), isEmpty);
-      expect(await api.mitmExchanges(1), {
-        'exchanges': <Object?>[],
-        'closed': true,
-      });
-      final query = await api.mitmQuery(limit: 10);
-      expect(query.capturing, isFalse);
-      expect(query.exchanges, isEmpty);
-      expect(await api.mitmExchange(1), isNull);
-      expect(await api.mitmBody(1, response: true), isNull);
-      expect(await api.mitmModuleStatus(), {'modules': <Object?>[]});
-      expect(channel.sendCount, 0);
-    });
+    test(
+      'query RPCs return safe empty values without transport calls',
+      () async {
+        expect(await api.mitmCertificate(), isNull);
+        expect(await api.validateMitm({'enable': true}), isEmpty);
+        expect(await api.mitmExchanges(1), {
+          'exchanges': <Object?>[],
+          'closed': true,
+        });
+        final query = await api.mitmQuery(limit: 10);
+        expect(query.capturing, isFalse);
+        expect(query.exchanges, isEmpty);
+        expect(await api.mitmExchange(1), isNull);
+        expect(await api.mitmBody(1, response: true), isNull);
+        expect(await api.mitmModuleStatus(), {'modules': <Object?>[]});
+        expect(channel.sendCount, 0);
+      },
+    );
 
     test('mutating and script RPCs throw UnsupportedError', () async {
       await expectLater(
