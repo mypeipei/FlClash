@@ -914,9 +914,7 @@ class SetupAction extends _$SetupAction {
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
     return baseConfig.copyWith(
-      tun: baseConfig.tun.copyWith(
-        enable: baseConfig.tun.enable && authorized,
-      ),
+      tun: baseConfig.tun.copyWith(enable: baseConfig.tun.enable && authorized),
       externalController: baseConfig.secret.isEmpty
           ? ExternalControllerStatus.close
           : baseConfig.externalController,
