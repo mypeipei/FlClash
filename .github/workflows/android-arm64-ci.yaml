@@ -247,7 +247,10 @@ jobs:
             echo "::error::APK still contains mitm_ca assets"
             exit 1
           fi
-          dex_strings="$(unzip -p "$apk" classes.dex | strings)"
+          dex_file="$(mktemp)"
+          so_file="$(mktemp)"
+          trap 'rm -f "$dex_file" "$so_file"' EXIT
+          unzip -p "$apk" classes.dex | strings > "$dex_file"
           for forbidden in \
             'SystemCaStore' \
             'installCaCertificateWithRoot' \
@@ -258,19 +261,19 @@ jobs:
             'flclash_mitm_ca' \
             'magisk --install-module' \
             '/system/etc/security/cacerts'; do
-            if printf '%s\n' "$dex_strings" | grep -Fq "$forbidden"; then
+            if grep -Fq "$forbidden" "$dex_file"; then
               echo "::error::APK classes.dex contains forbidden Root CA / MITM symbol: $forbidden"
               exit 1
             fi
           done
-          so_strings="$(unzip -p "$apk" lib/arm64-v8a/libclash.so | strings)"
+          unzip -p "$apk" lib/arm64-v8a/libclash.so | strings > "$so_file"
           for forbidden_so in '/system/bin/su' 'magisk' 'kernelsu' 'apatch'; do
-            if printf '%s\n' "$so_strings" | grep -Fqi "$forbidden_so"; then
+            if grep -Fqi "$forbidden_so" "$so_file"; then
               echo "::error::libclash.so contains forbidden symbol: $forbidden_so"
               exit 1
             fi
           done
-          if ! printf '%s\n' "$so_strings" | grep -Fq '/system/etc/security/cacerts'; then
+          if ! grep -Fq '/system/etc/security/cacerts' "$so_file"; then
             echo "::error::libclash.so is missing standard Go TLS root CA path /system/etc/security/cacerts"
             exit 1
           fi
