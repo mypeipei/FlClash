@@ -14,7 +14,6 @@ import android.provider.Settings
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.follow.clash.SystemCaStore
 import com.follow.clash.VpnConsentRequest
 import com.follow.clash.common.Components
 import com.follow.clash.common.GlobalState
@@ -220,33 +219,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             "openAppSettings" -> result.success(systemActions.openAppSettings())
             "getLastExitInfo" -> reply(result) { GlobalState.lastExitInfo() }
-            "locateCaCertificate" -> reply(result) {
-                SystemCaStore.locate(requireNotNull(call.argument<ByteArray>("der")))
-            }
-            "installCaCertificateWithRoot" -> reply(result) {
-                SystemCaStore.install(
-                    GlobalState.application,
-                    requireNotNull(call.argument<ByteArray>("der")),
-                )
-            }
-            "hasRootAccess" -> reply(result) { SystemCaStore.hasRootAccess(GlobalState.application) }
-            "removeCaCertificateWithRoot" -> reply(result) {
-                SystemCaStore.remove(
-                    GlobalState.application,
-                    requireNotNull(call.argument<ByteArray>("der")),
-                )
-            }
-            "installCaCertificate" -> reply(result) {
-                systemActions.installCaCertificate(
-                    requireNotNull(call.argument<ByteArray>("der")),
-                    requireNotNull(call.argument<String>("name")),
-                    requireNotNull(call.argument<String>("fileName")),
-                )
-            }
-            "openCertificateSettings" -> {
-                val userCredentials = call.argument<Boolean>("userCredentials") == true
-                onMainThread { result.success(systemActions.openCertificateSettings(userCredentials)) }
-            }
 
             "extractAsset" -> reply(result) {
                 systemActions.extractAsset(

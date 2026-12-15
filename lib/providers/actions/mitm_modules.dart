@@ -23,12 +23,21 @@ class MitmModulesAction extends _$MitmModulesAction {
   Future<MitmModule> create(String text) =>
       _add(text, currentAppLocalizations.mitmModule, first: true);
 
+  void _ensureMitmAllowed() {
+    if (isAndroidMitmDisabled) {
+      throw MessageException(
+        currentAppLocalizations.androidMitmDisabledIgnoredTip,
+      );
+    }
+  }
+
   Future<MitmModule> _add(
     String text,
     String name, {
     String? url,
     bool first = false,
   }) async {
+    _ensureMitmAllowed();
     final module = MitmModule(
       id: snowflake.id,
       name: name,
@@ -45,13 +54,20 @@ class MitmModulesAction extends _$MitmModulesAction {
         module;
   }
 
-  Future<MitmModule?> edit(MitmModule module, String text) =>
-      _save(module, text, edited: true);
+  Future<MitmModule?> edit(MitmModule module, String text) {
+    _ensureMitmAllowed();
+    return _save(module, text, edited: true);
+  }
 
-  Future<MitmModule?> updateModule(MitmModule module) => _refresh(module);
+  Future<MitmModule?> updateModule(MitmModule module) {
+    _ensureMitmAllowed();
+    return _refresh(module);
+  }
 
-  Future<MitmModule?> changeUrl(MitmModule module, String url) =>
-      _refresh(module, moveTo: url);
+  Future<MitmModule?> changeUrl(MitmModule module, String url) {
+    _ensureMitmAllowed();
+    return _refresh(module, moveTo: url);
+  }
 
   Future<MitmModule?> _refresh(MitmModule module, {String? moveTo}) async {
     final keys = ref.read(updatingKeysProvider.notifier);
@@ -81,13 +97,19 @@ class MitmModulesAction extends _$MitmModulesAction {
     return changed;
   });
 
-  Future<MitmModule?> turnOnWithoutPrompt(MitmModule module) => _change(
-    module,
-    (current) =>
-        current.copyWith(enabled: true, scripts: 0, asksConsent: false),
-  );
+  Future<MitmModule?> turnOnWithoutPrompt(MitmModule module) {
+    _ensureMitmAllowed();
+    return _change(
+      module,
+      (current) =>
+          current.copyWith(enabled: true, scripts: 0, asksConsent: false),
+    );
+  }
 
   Future<bool> recordConsent(MitmModule module, {required bool agreed}) async {
+    if (agreed) {
+      _ensureMitmAllowed();
+    }
     final saved = await _change(
       module,
       (current) => current.copyWith(enabled: agreed, accepted: agreed),
@@ -102,6 +124,9 @@ class MitmModulesAction extends _$MitmModulesAction {
   );
 
   Future<void> recheckConsent() async {
+    if (isAndroidMitmDisabled) {
+      return;
+    }
     for (final module in await database.mitmModulesDao.query().get()) {
       if (!ref.mounted) return;
       await _parse(module);
@@ -111,7 +136,10 @@ class MitmModulesAction extends _$MitmModulesAction {
   Future<MitmModule?> setArguments(
     MitmModule module,
     Map<String, String> arguments,
-  ) => _parse(module, Map.unmodifiable(arguments));
+  ) {
+    _ensureMitmAllowed();
+    return _parse(module, Map.unmodifiable(arguments));
+  }
 
   Future<MitmModule?> _parse(
     MitmModule module, [
@@ -139,32 +167,35 @@ class MitmModulesAction extends _$MitmModulesAction {
     });
   }
 
-  Future<void> attach(MitmModule module, String fileName, List<int> bytes) =>
-      _writes.run(() async {
-        if (bytes.length > maxMitmResourceSize) {
-          throw MessageException(
-            currentAppLocalizations.mitmFileTooLarge(maxMitmResourceSize >> 20),
+  Future<void> attach(MitmModule module, String fileName, List<int> bytes) {
+    _ensureMitmAllowed();
+    return _writes.run(() async {
+      if (bytes.length > maxMitmResourceSize) {
+        throw MessageException(
+          currentAppLocalizations.mitmFileTooLarge(maxMitmResourceSize >> 20),
+        );
+      }
+      final current = await _current(module);
+      if (current == null) return;
+      final name = mitmResourceName(fileName, bytes);
+      final file = File(join(await appPath.mitmResourcesDirPath, name));
+      if (!await file.exists()) await file.safeWriteAsBytes(bytes);
+      await ref
+          .read(mitmModulesProvider.notifier)
+          .change(
+            current.copyWith(
+              resources: {...current.resources, fileName: name},
+            ),
           );
-        }
-        final current = await _current(module);
-        if (current == null) return;
-        final name = mitmResourceName(fileName, bytes);
-        final file = File(join(await appPath.mitmResourcesDirPath, name));
-        if (!await file.exists()) await file.safeWriteAsBytes(bytes);
-        await ref
-            .read(mitmModulesProvider.notifier)
-            .change(
-              current.copyWith(
-                resources: {...current.resources, fileName: name},
-              ),
-            );
-        final replaced = mitmAttachments(current)[fileName];
-        if (replaced != null && replaced != name) {
-          await _dropAttachments([replaced]);
-        }
-      });
+      final replaced = mitmAttachments(current)[fileName];
+      if (replaced != null && replaced != name) {
+        await _dropAttachments([replaced]);
+      }
+    });
+  }
 
   Future<void> fetchResources(MitmModule module) async {
+    _ensureMitmAllowed();
     await ref
         .read(coreHandlerProvider)
         .api

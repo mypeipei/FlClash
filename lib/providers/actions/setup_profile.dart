@@ -62,13 +62,25 @@ class _SetupProfileBuilder {
         trustInbounds: setupState.trustInbounds,
       );
     }
+    if (isAndroidMitmDisabled) {
+      rawConfig = stripMitmFromConfigMap(rawConfig);
+    }
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
+      if (isAndroidMitmDisabled) {
+        rawConfig = stripMitmFromConfigMap(rawConfig);
+      }
     }
+    final effectiveMitmModules = isAndroidMitmDisabled
+        ? const <MitmModuleSource>[]
+        : setupState.mitmModules;
+    final effectivePatchConfig = isAndroidMitmDisabled
+        ? sanitizePatchConfigForAndroid(inputs.patchConfig)
+        : inputs.patchConfig;
     final directory = await appPath.profilesPath;
     final hasCustomExit =
         setupState.addedRules.any((rule) => rule.customExit) ||
-        setupState.mitmModules.any((module) => module.policies.isNotEmpty);
+        effectiveMitmModules.any((module) => module.policies.isNotEmpty);
     final injected = await _resolveInjectedProviders(
       setupState,
       proxyGroups: proxyGroups,
@@ -83,7 +95,7 @@ class _SetupProfileBuilder {
         profilesPath: directory,
         profileId: profileId,
         rawConfig: rawConfig,
-        realPatchConfig: inputs.patchConfig,
+        realPatchConfig: effectivePatchConfig,
         overrides: setupState.overrides,
         bypassPrivateRoute: inputs.bypassPrivateRoute,
         appendSystemDns: inputs.appendSystemDns,
@@ -103,7 +115,7 @@ class _SetupProfileBuilder {
             ? null
             : lastMatchTarget(profileBase.base.matchRules),
         safeMode: _ref.read(safeModeProvider),
-        mitmModules: setupState.mitmModules,
+        mitmModules: effectiveMitmModules,
         tailscale: await inputs.tailscale.withDefaultHostname(
           () => _ref.read(tailnetDefaultHostnameProvider.future),
         ),

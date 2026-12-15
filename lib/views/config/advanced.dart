@@ -90,23 +90,24 @@ class AdvancedConfigView extends ConsumerWidget {
           ),
           generateSection(
             title: appLocalizations.customResources,
+            last: isAndroid,
             items: customItems,
           ),
-          generateSection(
-            title: appLocalizations.mitm,
-            footer: isAndroid ? appLocalizations.mitmAndroidRootDesc : null,
-            last: true,
-            items: [
-              const MitmEnableItem(),
-              const MitmModulesItem(),
-              const MitmHostnameItem(),
-              ListItem.open(
-                title: Text(appLocalizations.options),
-                leading: const GlyphIcon(AppGlyphs.sliders),
-                widget: MitmOptionsView(isAndroid: isAndroid),
-              ),
-            ],
-          ),
+          if (!isAndroid)
+            generateSection(
+              title: appLocalizations.mitm,
+              last: true,
+              items: [
+                const MitmEnableItem(),
+                const MitmModulesItem(),
+                const MitmHostnameItem(),
+                ListItem.open(
+                  title: Text(appLocalizations.options),
+                  leading: const GlyphIcon(AppGlyphs.sliders),
+                  widget: MitmOptionsView(isAndroid: isAndroid),
+                ),
+              ],
+            ),
         ],
       ),
     );

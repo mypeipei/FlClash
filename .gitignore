@@ -81,3 +81,10 @@ devtools_options.yaml
 .fvmrc
 /coverage/lcov.info
 
+# Android signing keystores (never commit)
+*.jks
+*.keystore
+*.p12
+*.pk8
+
+

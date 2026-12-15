@@ -37,10 +37,6 @@ class SystemAction extends _$SystemAction {
     return app?.openAppSettings();
   }
 
-  Future<bool?> openCertificateSettings({bool userCredentials = false}) async {
-    return app?.openCertificateSettings(userCredentials: userCredentials);
-  }
-
   Future<void> handleExit([bool needSave = true]) {
     ref.read(runClockProvider.notifier).endFeedForExit();
     final coordinator = _exitCoordinator ??= SystemExitCoordinator(

@@ -137,6 +137,7 @@ class BackupAction extends _$BackupAction {
       _restoreSettings(config, configMap?['patchClashConfig']);
     }
     if (data.snapshot == null) return;
+    if (isAndroidMitmDisabled) return;
     final action = ref.read(mitmModulesActionProvider.notifier);
     await action.recheckConsent();
     await action.clean();
@@ -146,6 +147,13 @@ class BackupAction extends _$BackupAction {
   }
 
   void _restoreSettings(Config config, Object? patchJson) {
+    final androidIgnoredMitm =
+        isAndroidMitmDisabled &&
+        (config.patchClashConfig.mitm.enable ||
+            config.patchClashConfig.mitm.hostname.isNotEmpty);
+    final effectivePatchClashConfig = isAndroidMitmDisabled
+        ? sanitizePatchConfigForAndroid(config.patchClashConfig)
+        : config.patchClashConfig;
     // A desktop backup carries no package lists; the apps picked here stay.
     final accessControlProps = config.vpnProps.accessControlProps.hasPackages
         ? config.vpnProps.accessControlProps
@@ -153,6 +161,7 @@ class BackupAction extends _$BackupAction {
     writeConfig(
       ref,
       config.copyWith(
+        patchClashConfig: effectivePatchClashConfig,
         davProps: config.davProps ?? ref.read(davSettingProvider),
         // A backup carries no auth key; the one entered here stays.
         tailscale: config.tailscale.copyWith(
@@ -163,6 +172,11 @@ class BackupAction extends _$BackupAction {
         ),
       ),
     );
+    if (androidIgnoredMitm) {
+      dialogs.showBanner(
+        currentAppLocalizations.androidMitmDisabledIgnoredTip,
+      );
+    }
     if (unusableMixedPort(patchJson) case final value?) {
       dialogs.showMixedPortReset(value, config.patchClashConfig.mixedPort);
     }

@@ -1540,5 +1540,6 @@
   "exitNodeNamed": "Nodo de salida: {name}",
   "trustSubscription": "Confiar en esta suscripción",
   "trustSubscriptionDesc": "Una suscripción de confianza conserva sus entradas, que pueden quedar abiertas a la red local sin autenticación. Confía solo en tu propia configuración o en una fuente fiable.",
-  "ignoredInbounds": "{count, plural, =1{Se ignoró 1 entrada de esta suscripción. Puedes confiar en ella en sus ajustes.} other{Se ignoraron {count} entradas de esta suscripción. Puedes confiar en ella en sus ajustes.}}"
+  "ignoredInbounds": "{count, plural, =1{Se ignoró 1 entrada de esta suscripción. Puedes confiar en ella en sus ajustes.} other{Se ignoraron {count} entradas de esta suscripción. Puedes confiar en ella en sus ajustes.}}",
+  "androidMitmDisabledIgnoredTip": "Android Safe Edition desactiva el descifrado HTTPS MITM; los campos MITM de la configuración importada se ignoraron de forma segura."
 }

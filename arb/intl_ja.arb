@@ -1540,5 +1540,6 @@
   "exitNodeNamed": "出口ノード：{name}",
   "trustSubscription": "このサブスクリプションを信頼",
   "trustSubscriptionDesc": "信頼するとサブスクリプションのインバウンドが保持されます。認証なしで LAN に公開される場合があります。自分の設定か信頼できる配布元のみ信頼してください。",
-  "ignoredInbounds": "{count, plural, other{このサブスクリプションのインバウンド {count} 件を無視しました。サブスクリプションの設定で信頼できます}}"
+  "ignoredInbounds": "{count, plural, other{このサブスクリプションのインバウンド {count} 件を無視しました。サブスクリプションの設定で信頼できます}}",
+  "androidMitmDisabledIgnoredTip": "Android セーフ版では MITM HTTPS 復号が無効化されているため、インポート設定内の MITM 項目は安全に無視されました。"
 }

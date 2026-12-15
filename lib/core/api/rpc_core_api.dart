@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/mitm_safe.dart';
 import 'package:fl_clash/enum/enum.dart';
 
 import 'core_api.dart';
@@ -548,44 +549,80 @@ final class RpcCoreApi implements CoreApi {
   );
 
   @override
-  Future<JsonMap?> mitmCertificate() => _call(
-    'mitm.certificate',
-    (r) => _object(r)['certificate'] == null
-        ? null
-        : _object(_object(r)['certificate']),
-  );
+  Future<JsonMap?> mitmCertificate() {
+    if (isAndroidMitmDisabled) {
+      return Future.value(null);
+    }
+    return _call(
+      'mitm.certificate',
+      (r) => _object(r)['certificate'] == null
+          ? null
+          : _object(_object(r)['certificate']),
+    );
+  }
 
   @override
-  Future<JsonMap> generateMitmCertificate() => _call(
-    'mitm.generateCertificate',
-    (r) => _object(_object(r)['certificate']),
-  );
+  Future<JsonMap> generateMitmCertificate() {
+    if (isAndroidMitmDisabled) {
+      return Future.error(UnsupportedError('MITM is disabled on Android'));
+    }
+    return _call(
+      'mitm.generateCertificate',
+      (r) => _object(_object(r)['certificate']),
+    );
+  }
 
   @override
-  Future<JsonMap> validateMitm(JsonMap config) =>
-      _call('mitm.validate', (r) => _object(r), params: {'config': config});
+  Future<JsonMap> validateMitm(JsonMap config) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(const <String, Object?>{});
+    }
+    return _call(
+      'mitm.validate',
+      (r) => _object(r),
+      params: {'config': config},
+    );
+  }
 
   @override
-  Future<String> issueMitmCertificate(String host) => _call(
-    'mitm.issueCertificate',
-    (r) => _object(r)['pem'] as String,
-    params: {'host': host},
-  );
+  Future<String> issueMitmCertificate(String host) {
+    if (isAndroidMitmDisabled) {
+      return Future.error(UnsupportedError('MITM is disabled on Android'));
+    }
+    return _call(
+      'mitm.issueCertificate',
+      (r) => _object(r)['pem'] as String,
+      params: {'host': host},
+    );
+  }
 
   @override
-  Future<Object?> runMitmScript(String name, {Duration? guard}) => _call(
-    'mitm.runScript',
-    _resultOrNull,
-    params: {'name': name},
-    timeout: guard,
-  );
+  Future<Object?> runMitmScript(String name, {Duration? guard}) {
+    if (isAndroidMitmDisabled) {
+      return Future.error(UnsupportedError('MITM is disabled on Android'));
+    }
+    return _call(
+      'mitm.runScript',
+      _resultOrNull,
+      params: {'name': name},
+      timeout: guard,
+    );
+  }
 
   @override
-  Future<Object?> mitmExchanges(int connectionId) => _call(
-    'mitm.exchanges',
-    _resultOrNull,
-    params: {'connection': connectionId},
-  );
+  Future<Object?> mitmExchanges(int connectionId) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(const <String, Object?>{
+        'exchanges': <Object?>[],
+        'closed': true,
+      });
+    }
+    return _call(
+      'mitm.exchanges',
+      _resultOrNull,
+      params: {'connection': connectionId},
+    );
+  }
 
   @override
   Future<MitmQueryAnswer> mitmQuery({
@@ -595,29 +632,52 @@ final class RpcCoreApi implements CoreApi {
     int? since,
     bool facets = false,
     int? rateFrom,
-  }) => _call(
-    'mitm.query',
-    (r) => MitmQueryAnswer.fromJson(_object(r)),
-    params: {
-      'filter': filter.toJson(),
-      'before': ?before,
-      'limit': ?limit,
-      'since': ?since,
-      if (facets) 'facets': true,
-      'rateFrom': ?rateFrom,
-    },
-  );
+  }) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(
+        const MitmQueryAnswer(
+          capturing: false,
+          version: 0,
+          oldest: 0,
+          held: 0,
+          matched: 0,
+          exchanges: [],
+        ),
+      );
+    }
+    return _call(
+      'mitm.query',
+      (r) => MitmQueryAnswer.fromJson(_object(r)),
+      params: {
+        'filter': filter.toJson(),
+        'before': ?before,
+        'limit': ?limit,
+        'since': ?since,
+        if (facets) 'facets': true,
+        'rateFrom': ?rateFrom,
+      },
+    );
+  }
 
   @override
-  Future<Object?> mitmExchange(int id) =>
-      _find<Object?>('mitm.exchange', _resultOrNull, params: {'id': id});
+  Future<Object?> mitmExchange(int id) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(null);
+    }
+    return _find<Object?>('mitm.exchange', _resultOrNull, params: {'id': id});
+  }
 
   @override
-  Future<Object?> mitmBody(int id, {required bool response}) => _find<Object?>(
-    'mitm.body',
-    _resultOrNull,
-    params: {'id': id, 'response': response},
-  );
+  Future<Object?> mitmBody(int id, {required bool response}) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(null);
+    }
+    return _find<Object?>(
+      'mitm.body',
+      _resultOrNull,
+      params: {'id': id, 'response': response},
+    );
+  }
 
   @override
   Future<T> readMitmModule<T>(
@@ -627,6 +687,9 @@ final class RpcCoreApi implements CoreApi {
     String language = '',
     required T Function(JsonMap answer) read,
   }) async {
+    if (isAndroidMitmDisabled) {
+      return Future.error(UnsupportedError('MITM is disabled on Android'));
+    }
     final mapped = await _call(
       'mitm.readModule',
       _carrying(read),
@@ -660,12 +723,20 @@ final class RpcCoreApi implements CoreApi {
   };
 
   @override
-  Future<JsonMap> mitmModuleStatus() =>
-      _call('mitm.moduleStatus', (r) => _object(r));
+  Future<JsonMap> mitmModuleStatus() {
+    if (isAndroidMitmDisabled) {
+      return Future.value(const <String, Object?>{'modules': <Object?>[]});
+    }
+    return _call('mitm.moduleStatus', (r) => _object(r));
+  }
 
   @override
-  Future<void> fetchMitmModule({String? name}) =>
-      _call('mitm.fetchModule', (_) {}, params: {'name': ?name});
+  Future<void> fetchMitmModule({String? name}) {
+    if (isAndroidMitmDisabled) {
+      return Future.error(UnsupportedError('MITM is disabled on Android'));
+    }
+    return _call('mitm.fetchModule', (_) {}, params: {'name': ?name});
+  }
 }
 
 Object? _resultOrNull(Object? result) => _object(result)['result'];

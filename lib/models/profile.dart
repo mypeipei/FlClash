@@ -209,10 +209,24 @@ extension ProfileExtension on Profile {
     required ValidateConfig validate,
     bool Function()? accept,
   }) async {
+    var payload = bytes;
+    if (isAndroidMitmDisabled) {
+      final sanitized = sanitizeMitmYamlBytes(bytes);
+      if (sanitized.stripped) {
+        payload = sanitized.bytes;
+        commonPrint.log(
+          'Ignored MITM section in imported profile on Android Safe Edition',
+          logLevel: LogLevel.info,
+        );
+        dialogs.showBanner(
+          currentAppLocalizations.androidMitmDisabledIgnoredTip,
+        );
+      }
+    }
     final path = await appPath.coreTempFilePath;
     final tempFile = File(path);
     try {
-      await tempFile.safeWriteAsBytes(bytes);
+      await tempFile.safeWriteAsBytes(payload);
       if (await validate(path, ageSecretKey) case final issue?) {
         throw MessageException(issue);
       }

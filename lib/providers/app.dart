@@ -29,14 +29,9 @@ AppIconSource? packageIconSource(Ref ref) => app ?? DesktopAppIconSource();
 @Riverpod(keepAlive: true)
 String hostCredential(Ref ref) => '';
 
-/// Android: su is there and granted FlClash's last request.
+/// Android Daily Safe Edition disables root/su probing.
 @Riverpod(keepAlive: true)
-Future<bool> rootAccess(Ref ref) async {
-  if (!system.isAndroid || app == null) {
-    return false;
-  }
-  return app!.hasRootAccess();
-}
+Future<bool> rootAccess(Ref ref) async => false;
 
 /// Written by `SetupAction` alone. Never saved, so the next launch tries TUN
 /// again.

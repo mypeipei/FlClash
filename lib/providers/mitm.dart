@@ -32,10 +32,16 @@ const _exchangesRefreshInterval = Duration(seconds: 2);
 class MitmCa extends _$MitmCa {
   @override
   Future<MitmCertificate?> build() {
+    if (isAndroidMitmDisabled) {
+      return Future.value(null);
+    }
     return ref.read(coreHandlerProvider).api.getMitmCertificate();
   }
 
   Future<void> generate() async {
+    if (isAndroidMitmDisabled) {
+      return;
+    }
     final certificate = await ref
         .read(coreHandlerProvider)
         .api
@@ -60,6 +66,9 @@ class MitmTrustState extends _$MitmTrustState {
   }
 
   Future<MitmTrustCheck> _check(MitmCertificate? ca) async {
+    if (isAndroidMitmDisabled) {
+      return const MitmTrustCheck(MitmTrust.notGenerated);
+    }
     final store = ref.read(mitmTrustStoreProvider);
     final MitmTrustCheck check;
     if (ca == null) {
@@ -114,6 +123,9 @@ class MitmTrustState extends _$MitmTrustState {
   }
 
   Future<MitmInstallOutcome?> install() async {
+    if (isAndroidMitmDisabled) {
+      return null;
+    }
     final ca = await ref.read(mitmCaProvider.future);
     final store = ref.read(mitmTrustStoreProvider);
     if (ca == null || store == null || ref.read(safeModeProvider)) {
@@ -124,9 +136,6 @@ class MitmTrustState extends _$MitmTrustState {
       outcome = await store.install(ca);
       return outcome;
     } finally {
-      if (store is AndroidMitmTrustStore && ref.mounted) {
-        ref.invalidate(rootAccessProvider);
-      }
       if (ref.mounted &&
           (outcome == null ||
               outcome == MitmInstallOutcome.installed ||
@@ -137,6 +146,9 @@ class MitmTrustState extends _$MitmTrustState {
   }
 
   Future<MitmRemoveOutcome?> remove() async {
+    if (isAndroidMitmDisabled) {
+      return null;
+    }
     final ca = await ref.read(mitmCaProvider.future);
     final store = ref.read(mitmTrustStoreProvider);
     if (ca == null || store == null || ref.read(safeModeProvider)) {
@@ -151,10 +163,6 @@ class MitmTrustState extends _$MitmTrustState {
         logLevel: LogLevel.warning,
       );
       outcome = MitmRemoveOutcome.failed;
-    } finally {
-      if (store is AndroidMitmTrustStore && ref.mounted) {
-        ref.invalidate(rootAccessProvider);
-      }
     }
     await refresh();
     return outcome;
@@ -163,6 +171,9 @@ class MitmTrustState extends _$MitmTrustState {
   /// False when the old CA is left in the trust store for the user to remove,
   /// as safe mode always leaves it.
   Future<bool> regenerate() async {
+    if (isAndroidMitmDisabled) {
+      return false;
+    }
     final old = await ref.read(mitmCaProvider.future);
     final store = ref.read(mitmTrustStoreProvider);
     final trust = state.value?.trust;
@@ -181,9 +192,6 @@ class MitmTrustState extends _$MitmTrustState {
         );
         removed = false;
       }
-      if (store is AndroidMitmTrustStore && ref.mounted) {
-        ref.invalidate(rootAccessProvider);
-      }
     }
     await ref.read(mitmCaProvider.notifier).generate();
     return removed;
@@ -194,6 +202,9 @@ class MitmTrustState extends _$MitmTrustState {
 /// requests is pending.
 @riverpod
 Future<MitmExchangeList> mitmExchanges(Ref ref, int connectionId) async {
+  if (isAndroidMitmDisabled) {
+    return const MitmExchangeList(closed: true);
+  }
   final list = await ref
       .read(coreHandlerProvider)
       .api
@@ -209,6 +220,9 @@ Future<MitmExchangeList> mitmExchanges(Ref ref, int connectionId) async {
 
 @riverpod
 Future<MitmExchange?> mitmExchange(Ref ref, int id) async {
+  if (isAndroidMitmDisabled) {
+    return null;
+  }
   final exchange = await ref.read(coreHandlerProvider).api.getMitmExchange(id);
   if (exchange != null && exchange.pending && ref.mounted) {
     final timer = Timer(_exchangesRefreshInterval, ref.invalidateSelf);
@@ -224,6 +238,9 @@ Future<MitmBodyContent?> mitmBody(
   required bool response,
   required String contentType,
 }) async {
+  if (isAndroidMitmDisabled) {
+    return null;
+  }
   final body = await ref
       .read(coreHandlerProvider)
       .api
@@ -459,9 +476,10 @@ MitmModuleDetails mitmModuleDetailsOf(
 @riverpod
 Future<List<({MitmModule module, MitmModuleDetails details})>>
 enabledMitmModules(Ref ref) async {
-  if (!ref.watch(
-    patchClashConfigProvider.select((state) => state.mitm.enable),
-  )) {
+  if (isAndroidMitmDisabled ||
+      !ref.watch(
+        patchClashConfigProvider.select((state) => state.mitm.enable),
+      )) {
     return const [];
   }
   final modules = await ref.watch(mitmModulesProvider.future);
@@ -629,6 +647,9 @@ Future<MitmNetwork> mitmModuleNetwork(Ref ref) async => MitmNetwork.merge(
 /// The modules in force by the names the profile gives them.
 @riverpod
 Future<Map<String, MitmModuleStatus>> mitmModuleStatus(Ref ref) async {
+  if (isAndroidMitmDisabled) {
+    return const {};
+  }
   ref.watch(
     coreStatusProvider.select((status) => status == CoreStatus.connected),
   );
