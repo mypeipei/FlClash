@@ -1284,5 +1284,6 @@
   "vpnRecoveryIpv6GuideAndroid": "Android: включите IPv6 на Wi-Fi роутере или выберите IPv4/IPv6 в настройках APN.",
   "vpnRecoveryIpv6GuideWindows": "Windows: включите TCP/IPv6 в свойствах физического адаптера и на роутере.",
   "vpnRecoveryIpv6GuideMacOS": "macOS: установите Настройка IPv6 в положение Автоматически в Системных настройках > Сеть > TCP/IP.",
-  "vpnRecoveryIpv6GuideLinux": "Linux: включите IPv6 (Авто/SLAAC или DHCPv6) на физическом интерфейсе в NetworkManager/systemd-networkd."
+  "vpnRecoveryIpv6GuideLinux": "Linux: включите IPv6 (Авто/SLAAC или DHCPv6) на физическом интерфейсе в NetworkManager/systemd-networkd.",
+  "androidMitmDisabledIgnoredTip": "В Android Safe Edition отключена расшифровка HTTPS MITM; поля MITM из импортированной конфигурации безопасно проигнорированы."
 }

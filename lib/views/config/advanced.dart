@@ -87,10 +87,9 @@ class AdvancedConfigView extends ConsumerWidget {
             title: appLocalizations.customResources,
             items: customItems,
           ),
-          if (rsFeature)
+          if (rsFeature && !isAndroid)
             generateSection(
               title: appLocalizations.mitm,
-              footer: isAndroid ? appLocalizations.mitmAndroidRootDesc : null,
               last: true,
               items: [
                 const MitmEnableItem(),

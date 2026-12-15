@@ -7,7 +7,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/mitm.dart';
@@ -177,18 +176,14 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
           level: BannerLevel.success,
         );
       case MitmRemoveOutcome.userStore:
-        final open = await dialogs.showMessage(
+        await dialogs.showAlert(
           title: appLocalizations.mitmRemoveInSettings,
           message: TextSpan(
             text: appLocalizations.mitmRemoveUserCertificateTip(
               certificate.subject,
             ),
           ),
-          confirmText: appLocalizations.openSettings,
         );
-        if (open == true) {
-          await app?.openCertificateSettings(userCredentials: true);
-        }
       case MitmRemoveOutcome.needsRoot:
         await dialogs.showAlert(
           title: appLocalizations.mitmCannotRemove,
@@ -265,18 +260,14 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
         );
       case MitmInstallOutcome.saved:
         final ca = ref.read(mitmCaProvider).value;
-        final open = await dialogs.showMessage(
+        await dialogs.showAlert(
           title: appLocalizations.installCertificate,
           message: TextSpan(
             text: appLocalizations.mitmCertificateSavedTip(
               ca == null ? mitmCertificateFileName : mitmSavedFileName(ca),
             ),
           ),
-          confirmText: appLocalizations.openSettings,
         );
-        if (open == true) {
-          await app?.openCertificateSettings();
-        }
       case MitmInstallOutcome.installed || MitmInstallOutcome.prompted || null:
         break;
     }
@@ -342,15 +333,11 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
         return;
       }
       if (isAndroid) {
-        final open = await dialogs.showMessage(
+        await dialogs.showAlert(
           message: TextSpan(
             text: appLocalizations.mitmRemoveOldCertificateTip(old.subject),
           ),
-          confirmText: appLocalizations.openSettings,
         );
-        if (open == true) {
-          await app?.openCertificateSettings(userCredentials: true);
-        }
         return;
       }
       await dialogs.showAlert(
@@ -552,6 +539,9 @@ class MitmEnableItem extends ConsumerWidget {
     WidgetRef ref,
     bool value,
   ) async {
+    if (system.isAndroid) {
+      return;
+    }
     final config = ref.read(patchClashConfigProvider.notifier);
     if (value) {
       final appLocalizations = context.appLocalizations;

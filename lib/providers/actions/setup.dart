@@ -901,22 +901,25 @@ class SetupAction extends _$SetupAction {
   }
 
   PatchClashConfig _effectivePatchConfig(PatchClashConfig patchConfig) {
+    final baseConfig = system.isAndroid
+        ? sanitizePatchConfigForAndroid(patchConfig)
+        : patchConfig;
     if (ref.read(safeModeProvider)) {
-      return patchConfig.copyWith(
-        tun: patchConfig.tun.copyWith(enable: false),
+      return baseConfig.copyWith(
+        tun: baseConfig.tun.copyWith(enable: false),
         externalController: ExternalControllerStatus.close,
       );
     }
     final authorized =
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
-    return patchConfig.copyWith(
-      tun: patchConfig.tun.copyWith(
-        enable: patchConfig.tun.enable && authorized,
+    return baseConfig.copyWith(
+      tun: baseConfig.tun.copyWith(
+        enable: baseConfig.tun.enable && authorized,
       ),
-      externalController: patchConfig.secret.isEmpty
+      externalController: baseConfig.secret.isEmpty
           ? ExternalControllerStatus.close
-          : patchConfig.externalController,
+          : baseConfig.externalController,
     );
   }
 

@@ -1284,5 +1284,6 @@
   "vpnRecoveryIpv6GuideAndroid": "Guide Android : Activez IPv6 sur votre routeur Wi-Fi ou configurez l'APN mobile sur IPv4/IPv6.",
   "vpnRecoveryIpv6GuideWindows": "Guide Windows : Activez TCP/IPv6 sur la carte réseau physique et le routeur.",
   "vpnRecoveryIpv6GuideMacOS": "Guide macOS : Réglez Configurer IPv6 sur Automatiquement dans Réglages Système > Réseau > TCP/IP.",
-  "vpnRecoveryIpv6GuideLinux": "Guide Linux : Activez IPv6 (Automatique/SLAAC ou DHCPv6) sur l’interface physique dans NetworkManager/systemd-networkd."
+  "vpnRecoveryIpv6GuideLinux": "Guide Linux : Activez IPv6 (Automatique/SLAAC ou DHCPv6) sur l’interface physique dans NetworkManager/systemd-networkd.",
+  "androidMitmDisabledIgnoredTip": "Android Safe Edition désactive le déchiffrement HTTPS MITM ; les paramètres MITM de la configuration importée ont été ignorés en toute sécurité."
 }

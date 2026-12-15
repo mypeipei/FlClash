@@ -202,9 +202,24 @@ extension ProfileExtension on Profile {
     Uint8List bytes, {
     required ValidateConfig validate,
   }) async {
+    var payload = bytes;
+    if (system.isAndroid) {
+      final sanitized = sanitizeMitmYamlBytes(bytes);
+      if (sanitized.stripped) {
+        payload = sanitized.bytes;
+        commonPrint.log(
+          'Ignored MITM section in imported profile on Android Safe Edition',
+          logLevel: LogLevel.info,
+        );
+        dialogs.showBanner(
+          currentAppLocalizations.androidMitmDisabledIgnoredTip,
+          level: BannerLevel.info,
+        );
+      }
+    }
     final path = await appPath.tempFilePath;
     final tempFile = File(path);
-    await tempFile.safeWriteAsBytes(bytes);
+    await tempFile.safeWriteAsBytes(payload);
     if (await validate(path, ageSecretKey) case final issue?) {
       throw MessageException(issue);
     }

@@ -30,11 +30,17 @@ const _exchangesRefreshInterval = Duration(seconds: 2);
 @Riverpod(keepAlive: true)
 class MitmCa extends _$MitmCa {
   @override
-  Future<MitmCertificate?> build() {
+  Future<MitmCertificate?> build() async {
+    if (system.isAndroid) {
+      return null;
+    }
     return ref.read(coreHandlerProvider).getMitmCertificate();
   }
 
   Future<void> generate() async {
+    if (system.isAndroid) {
+      return;
+    }
     final certificate = await ref
         .read(coreHandlerProvider)
         .generateMitmCertificate();
@@ -112,6 +118,9 @@ class MitmTrustState extends _$MitmTrustState {
   }
 
   Future<MitmInstallOutcome?> install() async {
+    if (system.isAndroid) {
+      return null;
+    }
     final ca = await ref.read(mitmCaProvider.future);
     final store = ref.read(mitmTrustStoreProvider);
     if (ca == null || store == null || ref.read(safeModeProvider)) {
@@ -122,9 +131,6 @@ class MitmTrustState extends _$MitmTrustState {
       outcome = await store.install(ca);
       return outcome;
     } finally {
-      if (store is AndroidMitmTrustStore && ref.mounted) {
-        ref.invalidate(rootAccessProvider);
-      }
       if (ref.mounted &&
           (outcome == null ||
               outcome == MitmInstallOutcome.installed ||
@@ -135,6 +141,9 @@ class MitmTrustState extends _$MitmTrustState {
   }
 
   Future<MitmRemoveOutcome?> remove() async {
+    if (system.isAndroid) {
+      return null;
+    }
     final ca = await ref.read(mitmCaProvider.future);
     final store = ref.read(mitmTrustStoreProvider);
     if (ca == null || store == null || ref.read(safeModeProvider)) {
@@ -149,10 +158,6 @@ class MitmTrustState extends _$MitmTrustState {
         logLevel: LogLevel.warning,
       );
       outcome = MitmRemoveOutcome.failed;
-    } finally {
-      if (store is AndroidMitmTrustStore && ref.mounted) {
-        ref.invalidate(rootAccessProvider);
-      }
     }
     await refresh();
     return outcome;
@@ -161,6 +166,9 @@ class MitmTrustState extends _$MitmTrustState {
   /// False when the old CA is left in the trust store for the user to remove,
   /// as safe mode always leaves it.
   Future<bool> regenerate() async {
+    if (system.isAndroid) {
+      return false;
+    }
     final old = await ref.read(mitmCaProvider.future);
     final store = ref.read(mitmTrustStoreProvider);
     final trust = state.value?.trust;
@@ -178,9 +186,6 @@ class MitmTrustState extends _$MitmTrustState {
           logLevel: LogLevel.warning,
         );
         removed = false;
-      }
-      if (store is AndroidMitmTrustStore && ref.mounted) {
-        ref.invalidate(rootAccessProvider);
       }
     }
     await ref.read(mitmCaProvider.notifier).generate();

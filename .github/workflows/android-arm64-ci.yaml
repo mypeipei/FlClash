@@ -98,6 +98,8 @@ jobs:
         run: |
           yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
           flutter test --reporter expanded \
+            test/common/mitm_safe_test.dart \
+            test/common/mitm_trust_test.dart \
             test/core/protocol_contract_test.dart \
             test/providers/setup_action_test.dart \
             test/providers/vpn_recovery_test.dart \
@@ -235,6 +237,33 @@ jobs:
             exit 1
           fi
           echo "APK verification PASSED: appId=$actual_pkg versionCode=$actual_vc cert_sha256=$actual_cert_sha256"
+
+      - name: Verify Android Daily Safe Edition static absence of Root CA & MITM
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(ls dist/*-android-arm64.apk | head -n1)"
+          if unzip -l "$apk" | grep -E 'assets/mitm_ca/|flclash_mitm_ca'; then
+            echo "::error::APK still contains mitm_ca assets"
+            exit 1
+          fi
+          dex_strings="$(unzip -p "$apk" classes.dex | strings)"
+          for forbidden in \
+            'SystemCaStore' \
+            'installCaCertificateWithRoot' \
+            'removeCaCertificateWithRoot' \
+            'installCaCertificate' \
+            'hasRootAccess' \
+            'FLCLASH_ROOT_GRANTED' \
+            'flclash_mitm_ca' \
+            'magisk --install-module' \
+            '/system/etc/security/cacerts'; do
+            if printf '%s\n' "$dex_strings" | grep -Fq "$forbidden"; then
+              echo "::error::APK classes.dex contains forbidden Root CA / MITM symbol: $forbidden"
+              exit 1
+            fi
+          done
+          echo "Static Daily Safe Edition APK audit PASSED"
 
       - name: Cleanup Android signing files
         if: always()
