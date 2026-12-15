@@ -6,6 +6,7 @@ import 'package:fl_clash/common/mitm_safe.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,16 +14,16 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
   final List<CoreMethod> invoked = [];
 
   @override
-  Future<CoreLifecycleResult> start() async => CoreLifecycleResult.started;
+  Future<CoreLifecycleResult> start() => throw UnimplementedError();
 
   @override
-  Future<CoreLifecycleResult> restart() async => CoreLifecycleResult.started;
+  Future<CoreLifecycleResult> restart() => throw UnimplementedError();
 
   @override
-  Future<CoreLifecycleResult> stop() async => CoreLifecycleResult.stopped;
+  Future<CoreLifecycleResult> stop() => throw UnimplementedError();
 
   @override
-  Future<CoreLifecycleResult> close() async => CoreLifecycleResult.stopped;
+  Future<CoreLifecycleResult> close() => throw UnimplementedError();
 
   @override
   Future<Object?> invokeMethod({

@@ -772,7 +772,7 @@ class SetupAction extends _$SetupAction {
       }
     }
     final effectiveMitmModules = isAndroidMitmDisabled
-        ? const <MitmModule>[]
+        ? const <MitmModuleSource>[]
         : setupState.mitmModules;
     final directory = await appPath.profilesPath;
     final hasCustomExit =
