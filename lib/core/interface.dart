@@ -432,10 +432,18 @@ abstract class CoreHandlerInterface {
   }
 
   Future<MitmCertificate?> getMitmCertificate() {
+    if (isAndroidMitmDisabled) {
+      return Future.value();
+    }
     return _find(CoreMethod.mitmCertificate, _model(MitmCertificate.fromJson));
   }
 
   Future<MitmCertificate> generateMitmCertificate() {
+    if (isAndroidMitmDisabled) {
+      return Future.error(
+        UnsupportedError('MITM certificate generation is disabled on Android'),
+      );
+    }
     return _query(
       CoreMethod.mitmGenerateCertificate,
       _model(MitmCertificate.fromJson),
@@ -443,6 +451,9 @@ abstract class CoreHandlerInterface {
   }
 
   Future<Map<MitmList, Map<int, String>>> validateMitm(MitmRules rules) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(const {});
+    }
     return _query(CoreMethod.mitmValidate, (data) {
       final lists = _json(data);
       return {
@@ -453,6 +464,11 @@ abstract class CoreHandlerInterface {
   }
 
   Future<String> issueMitmCertificate(String host) {
+    if (isAndroidMitmDisabled) {
+      return Future.error(
+        UnsupportedError('MITM certificate issuance is disabled on Android'),
+      );
+    }
     return _query(
       CoreMethod.mitmIssueCertificate,
       _cast<String>,
@@ -461,6 +477,9 @@ abstract class CoreHandlerInterface {
   }
 
   Future<MitmExchangeList> getMitmExchanges(String connectionId) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(const MitmExchangeList(closed: true));
+    }
     return _query(
       CoreMethod.mitmExchanges,
       _model(MitmExchangeList.fromJson),
@@ -475,6 +494,9 @@ abstract class CoreHandlerInterface {
     int? since,
     required int limit,
   }) {
+    if (isAndroidMitmDisabled) {
+      return Future.value(const MitmQueryPage());
+    }
     return _query(
       CoreMethod.mitmQuery,
       _model(MitmQueryPage.fromJson),
@@ -484,6 +506,9 @@ abstract class CoreHandlerInterface {
 
   /// Null once the Core no longer keeps the request.
   Future<MitmExchange?> getMitmExchange(int id) {
+    if (isAndroidMitmDisabled) {
+      return Future.value();
+    }
     return _find(
       CoreMethod.mitmExchange,
       _model(MitmExchange.fromJson),
@@ -493,6 +518,9 @@ abstract class CoreHandlerInterface {
 
   /// Null once the Core no longer keeps the request.
   Future<MitmBody?> getMitmBody(int id, {required bool response}) {
+    if (isAndroidMitmDisabled) {
+      return Future.value();
+    }
     return _find(
       CoreMethod.mitmBody,
       _model(MitmBody.fromJson),
@@ -502,6 +530,11 @@ abstract class CoreHandlerInterface {
 
   /// The Core holds the run to the script's own timeout, up to an hour.
   Future<MitmScriptOutput> runMitmScript(String name) {
+    if (isAndroidMitmDisabled) {
+      return Future.error(
+        UnsupportedError('MITM script execution is disabled on Android'),
+      );
+    }
     return _query(
       CoreMethod.mitmRunScript,
       _model(MitmScriptOutput.fromJson),

@@ -197,6 +197,9 @@ class MitmTrustState extends _$MitmTrustState {
 /// requests is pending.
 @riverpod
 Future<MitmExchangeList> mitmExchanges(Ref ref, String connectionId) async {
+  if (isAndroidMitmDisabled) {
+    return const MitmExchangeList(closed: true);
+  }
   final list = await ref
       .read(coreHandlerProvider)
       .getMitmExchanges(connectionId);
@@ -211,6 +214,9 @@ Future<MitmExchangeList> mitmExchanges(Ref ref, String connectionId) async {
 
 @riverpod
 Future<MitmExchange?> mitmExchange(Ref ref, int id) async {
+  if (isAndroidMitmDisabled) {
+    return null;
+  }
   final exchange = await ref.read(coreHandlerProvider).getMitmExchange(id);
   if (exchange != null && exchange.pending && ref.mounted) {
     final timer = Timer(_exchangesRefreshInterval, ref.invalidateSelf);
@@ -226,6 +232,9 @@ Future<MitmBodyContent?> mitmBody(
   required bool response,
   required String contentType,
 }) async {
+  if (isAndroidMitmDisabled) {
+    return null;
+  }
   final body = await ref
       .read(coreHandlerProvider)
       .getMitmBody(id, response: response);

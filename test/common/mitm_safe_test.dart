@@ -3,10 +3,44 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fl_clash/common/mitm_safe.dart';
+import 'package:fl_clash/core/desktop/model.dart';
+import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _RecordingCoreHandler extends CoreHandlerInterface {
+  final List<CoreMethod> invoked = [];
+
+  @override
+  Future<CoreLifecycleResult> start() async => CoreLifecycleResult.started;
+
+  @override
+  Future<CoreLifecycleResult> restart() async => CoreLifecycleResult.started;
+
+  @override
+  Future<CoreLifecycleResult> stop() async => CoreLifecycleResult.stopped;
+
+  @override
+  Future<CoreLifecycleResult> close() async => CoreLifecycleResult.stopped;
+
+  @override
+  Future<Object?> invokeMethod({
+    required CoreMethod method,
+    Object? arguments,
+    Duration? timeout,
+    CoreResultModel? model,
+  }) async {
+    invoked.add(method);
+    return null;
+  }
+}
+
 void main() {
+  tearDown(() {
+    androidMitmDisabledForTest = null;
+  });
+
   group('Android Daily Safe Edition MITM sanitizer', () {
     test('strips top-level mitm block while preserving proxy and DNS', () {
       const yaml = '''
@@ -34,6 +68,13 @@ rules:
       expect(result.yaml, contains('MATCH,DIRECT'));
     });
 
+    test('strips leading UTF-8 BOM and top-level mitm block', () {
+      const yaml = '\uFEFFmitm:\n  enable: true\ndns:\n  enable: true\n';
+      final result = stripMitmFromYaml(yaml);
+      expect(result.stripped, isTrue);
+      expect(result.yaml, 'dns:\n  enable: true\n');
+    });
+
     test('does not touch YAML without top-level mitm key', () {
       const yaml = '''
 mixed-port: 7890
@@ -55,6 +96,23 @@ proxies:
       expect(utf8.decode(sanitized.bytes), 'dns:\n  enable: true\n');
     });
 
+    test('stripMitmFromConfigMap strips mitm injected by JS scripts', () {
+      final raw = <String, dynamic>{
+        'dns': {'enable': true},
+        'mitm': {
+          'enable': true,
+          'hostname': ['example.com'],
+        },
+        'proxies': [
+          {'name': 'node-a', 'type': 'direct'},
+        ],
+      };
+      final cleaned = stripMitmFromConfigMap(raw);
+      expect(cleaned.containsKey('mitm'), isFalse);
+      expect(cleaned['dns'], {'enable': true});
+      expect(cleaned['proxies'], isNotEmpty);
+    });
+
     test('sanitizePatchConfigForAndroid disables MITM and preserves TUN', () {
       const original = PatchClashConfig(
         mixedPort: 7891,
@@ -73,6 +131,31 @@ proxies:
       expect(safe.mitm.hostname, isEmpty);
       expect(safe.tun.enable, isTrue);
       expect(safe.mixedPort, 7891);
+    });
+
+    test(
+      'hard-blocks all MITM RPCs on Android without invoking Core',
+      () async {
+      androidMitmDisabledForTest = true;
+      final handler = _RecordingCoreHandler();
+
+      expect(await handler.getMitmCertificate(), isNull);
+      expect(await handler.validateMitm(const MitmRules()), isEmpty);
+      expect((await handler.getMitmExchanges('c1')).closed, isTrue);
+      expect((await handler.queryMitmExchanges(limit: 10)).exchanges, isEmpty);
+      expect(await handler.getMitmExchange(1), isNull);
+      expect(await handler.getMitmBody(1, response: true), isNull);
+
+      await expectLater(
+        handler.generateMitmCertificate(),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        handler.issueMitmCertificate('example.com'),
+        throwsUnsupportedError,
+      );
+      await expectLater(handler.runMitmScript('test'), throwsUnsupportedError);
+      expect(handler.invoked, isEmpty);
     });
 
     test('Android project contains no mitm_ca assets or SystemCaStore', () {

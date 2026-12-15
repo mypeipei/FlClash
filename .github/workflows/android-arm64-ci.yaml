@@ -263,7 +263,18 @@ jobs:
               exit 1
             fi
           done
-          echo "Static Daily Safe Edition APK audit PASSED"
+          so_strings="$(unzip -p "$apk" lib/arm64-v8a/libclash.so | strings)"
+          for forbidden_so in '/system/bin/su' 'magisk' 'kernelsu' 'apatch'; do
+            if printf '%s\n' "$so_strings" | grep -Fqi "$forbidden_so"; then
+              echo "::error::libclash.so contains forbidden symbol: $forbidden_so"
+              exit 1
+            fi
+          done
+          if ! printf '%s\n' "$so_strings" | grep -Fq '/system/etc/security/cacerts'; then
+            echo "::error::libclash.so is missing standard Go TLS root CA path /system/etc/security/cacerts"
+            exit 1
+          fi
+          echo "Static Daily Safe Edition APK + libclash.so audit PASSED"
 
       - name: Cleanup Android signing files
         if: always()

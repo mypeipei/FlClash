@@ -17,7 +17,16 @@ class MitmModulesAction extends _$MitmModulesAction {
   @override
   void build() {}
 
+  void _ensureMitmAllowed() {
+    if (isAndroidMitmDisabled) {
+      throw MessageException(
+        currentAppLocalizations.androidMitmDisabledIgnoredTip,
+      );
+    }
+  }
+
   Future<MitmModule> addFromUrl(String url) async {
+    _ensureMitmAllowed();
     final response = await request.getTextResponseForUrl(url);
     final segments = Uri.tryParse(url)?.pathSegments ?? const <String>[];
     final name = segments.where((segment) => segment.isNotEmpty).lastOrNull;
@@ -34,6 +43,7 @@ class MitmModulesAction extends _$MitmModulesAction {
   }
 
   Future<MitmModule> addFromFile(String text, String fileName) {
+    _ensureMitmAllowed();
     return _save(
       MitmModule(
         id: snowflake.id,
@@ -46,6 +56,7 @@ class MitmModulesAction extends _$MitmModulesAction {
   }
 
   Future<MitmModule> create(String text) {
+    _ensureMitmAllowed();
     return _save(
       MitmModule(
         id: snowflake.id,
@@ -60,10 +71,12 @@ class MitmModulesAction extends _$MitmModulesAction {
   }
 
   Future<MitmModule> edit(MitmModule module, String text) {
+    _ensureMitmAllowed();
     return _save(module, text, edited: true);
   }
 
   Future<MitmModule> updateModule(MitmModule module) async {
+    _ensureMitmAllowed();
     final updatingKeys = ref.read(updatingKeysProvider.notifier);
     final operation = updatingKeys.start(module.updatingKey);
     try {
@@ -82,6 +95,9 @@ class MitmModulesAction extends _$MitmModulesAction {
   }
 
   void putModule(MitmModule module, {bool first = false}) {
+    if (isAndroidMitmDisabled) {
+      return;
+    }
     ref.read(mitmModulesProvider.notifier).put(module, first: first);
   }
 

@@ -762,13 +762,22 @@ class SetupAction extends _$SetupAction {
         : profileBase?.base.config ?? await _core.readConfig(profileId);
     final proxyGroups = isCustom ? setupState.proxyGroups : <ProxyGroup>[];
     final rules = isCustom ? setupState.rules : <Rule>[];
+    if (isAndroidMitmDisabled) {
+      rawConfig = stripMitmFromConfigMap(rawConfig);
+    }
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
+      if (isAndroidMitmDisabled) {
+        rawConfig = stripMitmFromConfigMap(rawConfig);
+      }
     }
+    final effectiveMitmModules = isAndroidMitmDisabled
+        ? const <MitmModule>[]
+        : setupState.mitmModules;
     final directory = await appPath.profilesPath;
     final hasCustomExit =
         setupState.addedRules.any((rule) => rule.customExit) ||
-        setupState.mitmModules.isNotEmpty;
+        effectiveMitmModules.isNotEmpty;
     final injected = await _resolveInjectedProviders(
       setupState,
       proxyGroups: proxyGroups,
@@ -802,7 +811,7 @@ class SetupAction extends _$SetupAction {
             ? null
             : lastMatchTarget(profileBase.base.matchRules),
         safeMode: ref.read(safeModeProvider),
-        mitmModules: setupState.mitmModules,
+        mitmModules: effectiveMitmModules,
       ),
     );
     if (profileBase == null) {
